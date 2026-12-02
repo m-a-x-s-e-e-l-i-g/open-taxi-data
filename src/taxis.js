@@ -113,13 +113,17 @@ export function createApi(sources, { fetchImpl = fetch, clock = () => Date.now()
         if ([429, 503].includes(upstream.status)) {
           const value = upstream.headers.get("Retry-After");
           const retryAt = /^\d+$/.test(value ?? "") ? clock() + Number(value) : Date.parse(value ?? "") / 1000;
-          next = { ...previous, error: true, retryAt: Math.max(clock() + source.interval_seconds, retryAt || 0) };
+          next = { ...previous, error: true, diagnostic: `HTTP-${upstream.status}`, retryAt: Math.max(clock() + source.interval_seconds, retryAt || 0) };
           await upstream.body?.cancel();
         } else {
           next = { ...normalize(await readJson(upstream), source, clock()), retryAt: clock() + source.interval_seconds };
         }
-      } catch {
-        next = { ...previous, error: true, retryAt: clock() + source.interval_seconds };
+      } catch (error) {
+        const code = error.cause?.code;
+        const diagnostic = typeof code === "string" && /^[A-Z0-9_]+$/.test(code) ? code
+          : /^Upstream responded \d{3}$/.test(error.message) ? error.message.replaceAll(" ", "-")
+          : error.message === "Missing or expired taxi snapshot timestamp" ? "expired-snapshot" : error.name;
+        next = { ...previous, error: true, diagnostic, retryAt: clock() + source.interval_seconds };
       }
       snapshots.set(source.id, next);
       return next;
@@ -163,7 +167,10 @@ export function createApi(sources, { fetchImpl = fetch, clock = () => Date.now()
     const nextRefresh = Math.min(now + 60, ...current.map(data => data.retryAt));
     const expires = Math.min(...coverage.filter(source => source.expires_at > now).map(source => source.expires_at));
     const ttl = Math.max(0, Math.floor(Math.min(expires, firstPointExpiry, nextRefresh) - now));
+    const diagnostics = current.flatMap((snapshot, index) => snapshot.diagnostic
+      ? [`${selected[index].id};desc="${snapshot.diagnostic}"`] : []);
     return new Response(body, { headers: { ...HEADERS, "Content-Type": "application/geo+json; charset=utf-8",
+      ...(diagnostics.length ? { "Server-Timing": diagnostics.join(", ") } : {}),
       "Netlify-Vary": "query=bbox", "Netlify-CDN-Cache-Control": `public, s-maxage=${ttl}, durable` } });
   };
 }
