@@ -36,9 +36,9 @@
       <section aria-labelledby="quick-start">
         <h2 id="quick-start">Quick start</h2>
         <p><code>GET /v1/taxis</code> returns points from all configured feeds. Add <code>bbox=west,south,east,north</code> to request just the map area you need.</p>
-        <pre><code>curl 'https://open-taxi-data.netlify.app/v1/taxis'
+        <pre><code>curl 'https://opentaxidata.org/v1/taxis'
 
-curl 'https://open-taxi-data.netlify.app/v1/taxis?bbox=113.81,22.14,114.45,22.58'</code></pre>
+curl 'https://opentaxidata.org/v1/taxis?bbox=113.81,22.14,114.45,22.58'</code></pre>
         <p>Try a live request for <a href="/v1/taxis?bbox=113.81,22.14,114.45,22.58">Hong Kong</a>, <a href="/v1/taxis?bbox=103.58,1.15,104.12,1.51">Singapore</a>, or <a href="/v1/taxis">all coverage</a>.</p>
         <p>Use WGS 84 longitude and latitude in decimal degrees. West must be less than east and south less than north. Split antimeridian-crossing views into two requests.</p>
       </section>
@@ -73,7 +73,7 @@ curl 'https://open-taxi-data.netlify.app/v1/taxis?bbox=113.81,22.14,114.45,22.58
       <section aria-labelledby="render">
         <h2 id="render">Render fresh points</h2>
         <p>Poll every 30–60 seconds. Provider update schedules and caching determine when coordinates actually change. Animate between reported positions only when their motion tokens match. The live map uses a short transition between those positions.</p>
-        <pre><code>const url = "https://open-taxi-data.netlify.app/v1/taxis";
+        <pre><code>const url = "https://opentaxidata.org/v1/taxis";
 
 async function loadTaxis() {
   const response = await fetch(url);

@@ -2,9 +2,9 @@
 
 An open registry and GeoJSON API for taxis available for hire. Apps can query one service while local contributors add feeds region by region.
 
-- [Live map](https://open-taxi-data.netlify.app/)
-- [API documentation](https://open-taxi-data.netlify.app/docs/)
-- [GeoJSON API](https://open-taxi-data.netlify.app/v1/taxis)
+- [Live map](https://opentaxidata.org/)
+- [API documentation](https://opentaxidata.org/docs/)
+- [GeoJSON API](https://opentaxidata.org/v1/taxis)
 - [Feed registry](feeds/)
 
 ## Use the API
