@@ -1,0 +1,41 @@
+{
+  "region": "HK",
+  "sources": [
+    {
+      "id": "hk-amigo",
+      "name": "Hong Kong · Amigo",
+      "format": "hk-taxi-fleet",
+      "bounds": [113.81, 22.14, 114.45, 22.58],
+      "documentation": "https://data.gov.hk/en-data/dataset/amigo-tis_41-taxi-fleet-information-amigo",
+      "attribution": "Taxi Fleet Information © Amigo · HKSAR Government / DATA.GOV.HK",
+      "license_url": "https://data.gov.hk/en/terms-and-conditions",
+      "url": "https://api.amigo.taxi/webx/v1/vehicle/list",
+      "interval_seconds": 60,
+      "max_age_seconds": 180
+    },
+    {
+      "id": "hk-big-boss",
+      "name": "Hong Kong · Big Boss Taxi",
+      "format": "hk-taxi-fleet",
+      "bounds": [113.81, 22.14, 114.45, 22.58],
+      "documentation": "https://data.gov.hk/en-data/dataset/big-boss-taxi-tis_42-taxi-fleet-information-bbt",
+      "attribution": "Taxi Fleet Information © Big Boss Taxi · HKSAR Government / DATA.GOV.HK",
+      "license_url": "https://data.gov.hk/en/terms-and-conditions",
+      "url": "https://data.bigboss.hk/api/opendata/get_data/all",
+      "interval_seconds": 60,
+      "max_age_seconds": 180
+    },
+    {
+      "id": "hk-joie",
+      "name": "Hong Kong · Joie",
+      "format": "hk-taxi-fleet",
+      "bounds": [113.81, 22.14, 114.45, 22.58],
+      "documentation": "https://data.gov.hk/en-data/dataset/joie-tis_43-taxi-fleet-information-joie",
+      "attribution": "Taxi Fleet Information © Joie · HKSAR Government / DATA.GOV.HK",
+      "license_url": "https://data.gov.hk/en/terms-and-conditions",
+      "url": "https://open-api.joie.socif.co/vehicles",
+      "interval_seconds": 60,
+      "max_age_seconds": 180
+    }
+  ]
+}

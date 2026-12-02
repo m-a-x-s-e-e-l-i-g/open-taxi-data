@@ -102,9 +102,17 @@
         const feed = await response.json();
         const now = Date.now() / 1000;
         const current = new Set(feed.sources.filter(source => source.expires_at > now).map(source => source.id));
-        data = { ...feed, features: feed.features.filter(feature => current.has(feature.properties.source)) };
+        data = { ...feed, features: feed.features.filter(({ properties }) =>
+          current.has(properties.source) && (properties.expires_at ?? Infinity) > now) };
         render();
-        if (!positioned && data.sources.length) { zoomTo(data.sources[0].bounds); positioned = true; }
+        if (!positioned && current.size) {
+          const bounds = data.sources.filter(source => current.has(source.id)).map(source => source.bounds);
+          zoomTo([
+            Math.min(...bounds.map(box => box[0])), Math.min(...bounds.map(box => box[1])),
+            Math.max(...bounds.map(box => box[2])), Math.max(...bounds.map(box => box[3]))
+          ]);
+          positioned = true;
+        }
       } catch {
         data = empty;
         map?.getSource("taxis")?.setData(data);

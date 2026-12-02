@@ -3,7 +3,8 @@ import test from "node:test";
 import { createApi, readRegistry } from "../src/taxis.js";
 
 const start = 1_800_000_000;
-const [singapore] = await readRegistry();
+const registry = await readRegistry();
+const singapore = registry.find(source => source.id === "sg-lta");
 const request = (suffix = "") => new Request(`https://test.example/v1/taxis${suffix}`);
 
 test("scopes requests to coverage and refreshes one deduplicated snapshot for overlapping views", async () => {
@@ -44,4 +45,41 @@ test("one unavailable provider leaves other sources visible", async () => {
   assert.deepEqual(snapshot.sources.map(source => source.status), ["unavailable", "fresh"]);
   assert.equal(snapshot.features.length, 1);
   assert.deepEqual(snapshot.features[0].properties, { source: "test-source" });
+});
+
+test("Hong Kong feeds return only current vacant locations and expire each cached point separately", async () => {
+  const sources = registry.filter(source => source.region === "HK");
+  assert.deepEqual(sources.map(source => source.id), ["hk-amigo", "hk-big-boss", "hk-joie"]);
+  const { max_age_seconds: maxAge } = sources[0];
+  const stamp = age => new Date((start - age) * 1000).toISOString();
+  let now = start, requests = 0;
+  const service = createApi([singapore, ...sources], { clock: () => now, fetchImpl: async url => {
+    assert.ok(sources.some(source => source.url === url));
+    requests++;
+    return Response.json({ taxis: [
+      { veh_id: "fleet-internal-id", op_status: "V", time_stamp: stamp(30), long: 114.17, lat: 22.31 },
+      { op_status: "V", time_stamp: stamp(maxAge - 15), long: 114.19, lat: 22.32 },
+      { op_status: "V", time_stamp: stamp(40), long: 114.17, lat: 22.31 },
+      { op_status: "V", time_stamp: stamp(maxAge + 1), long: 114.20, lat: 22.32 },
+      { op_status: "V", time_stamp: stamp(-60), long: 114.20, lat: 22.32 },
+      { op_status: "V", time_stamp: stamp(1), long: 104.12, lat: 1.30 },
+      { op_status: "O", time_stamp: stamp(1), long: 114.20, lat: 22.32 },
+      { op_status: "N", time_stamp: null, long: null, lat: null }
+    ] });
+  }});
+  const hongKong = request("?bbox=113.81,22.14,114.45,22.58");
+  const response = await service(hongKong);
+  const snapshot = await response.json();
+  assert.equal(requests, 3);
+  assert.equal(snapshot.features.length, 6);
+  assert.ok(snapshot.sources.every(source => source.status === "fresh"));
+  assert.doesNotMatch(JSON.stringify(snapshot), /fleet-internal-id|op_status|veh_id|hk-taxi-fleet/);
+  assert.match(response.headers.get("Netlify-CDN-Cache-Control"), /s-maxage=15, durable/);
+  assert.equal(snapshot.features[0].properties.expires_at, start + maxAge - 30);
+
+  now += 15;
+  const next = await (await service(hongKong)).json();
+  assert.equal(requests, 3);
+  assert.equal(next.features.length, 3);
+  assert.ok(next.features.every(feature => feature.geometry.coordinates[0] === 114.17));
 });

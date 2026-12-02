@@ -25,11 +25,12 @@ export async function readRegistry(directory = resolve("feeds")) {
   const sources = regions.flatMap(({ region, sources }) => sources.map(source => ({ ...source, region })));
   const ids = new Set();
   for (const source of sources) {
-    const { id, name, region, bounds, url, documentation, attribution, license_url, interval_seconds, max_age_seconds } = source;
+    const { id, name, region, bounds, url, documentation, attribution, license_url, interval_seconds, max_age_seconds, format = "geojson" } = source;
     if (!/^[a-z0-9][a-z0-9-]{1,63}$/.test(id) || ids.has(id) || !/^[A-Z]{2}(-[A-Z0-9]{1,3})?$/.test(region)
       || typeof name !== "string" || !name || typeof attribution !== "string" || !attribution
       || !Array.isArray(bounds) || !validBounds(bounds)
       || ![url, documentation, license_url].every(value => new URL(value).protocol === "https:")
+      || !["geojson", "hk-taxi-fleet"].includes(format)
       || !Number.isInteger(interval_seconds) || interval_seconds < 30 || interval_seconds > 3600
       || !Number.isInteger(max_age_seconds) || max_age_seconds < interval_seconds || max_age_seconds > 3600) {
       throw new Error(`Invalid feed registry entry: ${id}`);
@@ -39,27 +40,51 @@ export async function readRegistry(directory = resolve("feeds")) {
   return sources;
 }
 
+function parseStamp(value) {
+  return typeof value === "number" ? value : typeof value === "string" ? Date.parse(value) / 1000 : NaN;
+}
+
+function isCurrent(stamp, now, maxAge) {
+  return Number.isFinite(stamp) && stamp <= now + 30 && stamp + maxAge > now;
+}
+
 function normalize(document, source, now) {
-  if (document?.type !== "FeatureCollection" || !Array.isArray(document.features)) throw new Error("Invalid GeoJSON feed");
-  // The snapshot timestamp can be at collection level or on the upstream MultiPoint feature.
-  const stamp = document.observed_at ?? document.features[0]?.properties?.timestamp;
-  const updated = typeof stamp === "number" ? stamp : typeof stamp === "string" ? Date.parse(stamp) / 1000 : NaN;
-  if (!Number.isFinite(updated) || updated > now + 30 || updated + source.max_age_seconds <= now) {
-    throw new Error("Missing or expired taxi snapshot timestamp");
-  }
+  const maxAge = source.max_age_seconds;
   const points = new Map();
-  for (const feature of document.features) {
-    const geometry = feature?.geometry;
-    const coordinates = geometry?.type === "Point" ? [geometry.coordinates] : geometry?.type === "MultiPoint" ? geometry.coordinates : [];
-    if (!Array.isArray(coordinates)) continue;
-    for (const pair of coordinates) {
-      if (!Array.isArray(pair) || pair.length !== 2 || !pair.every(Number.isFinite) || !inside(pair, source.bounds)) continue;
-      // Coordinate IDs describe a map point. Upstream vehicle and driver IDs are discarded.
-      const id = `${source.id}:${pair.join(",")}`;
-      if (!points.has(id)) points.set(id, { type: "Feature", id, geometry: { type: "Point", coordinates: pair }, properties: { source: source.id } });
+  function addPoint(pair, expiresAt) {
+    if (!Array.isArray(pair) || pair.length !== 2 || !pair.every(Number.isFinite) || !inside(pair, source.bounds)) return;
+    // Coordinate IDs describe a map point. Upstream vehicle and driver IDs are discarded.
+    const id = `${source.id}:${pair.join(",")}`;
+    const previous = points.get(id);
+    if (previous && (previous.properties.expires_at ?? 0) >= (expiresAt ?? 0)) return;
+    const properties = { source: source.id };
+    if (expiresAt !== undefined) properties.expires_at = expiresAt;
+    points.set(id, { type: "Feature", id, geometry: { type: "Point", coordinates: pair }, properties });
+  }
+
+  let updated = -Infinity;
+  if (source.format === "hk-taxi-fleet") {
+    if (!Array.isArray(document?.taxis)) throw new Error("Invalid Hong Kong taxi fleet feed");
+    for (const taxi of document.taxis) {
+      const stamp = parseStamp(taxi?.time_stamp);
+      if (!isCurrent(stamp, now, maxAge) || !["V", "O", "N"].includes(taxi.op_status)) continue;
+      updated = Math.max(updated, stamp);
+      if (taxi.op_status === "V") addPoint([taxi.long, taxi.lat], stamp + maxAge);
+    }
+  } else {
+    if (document?.type !== "FeatureCollection" || !Array.isArray(document.features)) throw new Error("Invalid GeoJSON feed");
+    // The snapshot timestamp can be at collection level or on the upstream MultiPoint feature.
+    updated = parseStamp(document.observed_at ?? document.features[0]?.properties?.timestamp);
+    for (const feature of document.features) {
+      const geometry = feature?.geometry;
+      if (geometry?.type === "Point") addPoint(geometry.coordinates);
+      if (geometry?.type === "MultiPoint" && Array.isArray(geometry.coordinates)) {
+        for (const pair of geometry.coordinates) addPoint(pair);
+      }
     }
   }
-  return { updated, expires: updated + source.max_age_seconds, points: [...points.values()] };
+  if (!isCurrent(updated, now, maxAge)) throw new Error("Missing or expired taxi snapshot timestamp");
+  return { updated, expires: updated + maxAge, points: [...points.values()] };
 }
 
 async function readJson(response) {
@@ -117,11 +142,16 @@ export function createApi(sources, { fetchImpl = fetch, clock = () => Date.now()
     const current = await Promise.all(selected.map(snapshot));
     const now = clock();
     const features = [];
-    const coverage = selected.map(({ url: _url, interval_seconds: _interval, max_age_seconds: _age, ...source }, index) => {
+    let firstPointExpiry = Infinity;
+    const coverage = selected.map(({ url: _url, interval_seconds: _interval, max_age_seconds: _age, format: _format, ...source }, index) => {
       const data = current[index];
       const recent = data.expires > now;
       if (recent) for (const feature of data.points) {
-        if (!bounds || inside(feature.geometry.coordinates, bounds)) features.push(feature);
+        const pointExpiry = feature.properties.expires_at ?? data.expires;
+        if (pointExpiry > now && (!bounds || inside(feature.geometry.coordinates, bounds))) {
+          features.push(feature);
+          firstPointExpiry = Math.min(firstPointExpiry, pointExpiry);
+        }
       }
       return { ...source, status: recent ? data.error ? "stale" : "fresh" : "unavailable",
         observed_at: data.updated ?? null, expires_at: data.expires ?? null };
@@ -132,7 +162,7 @@ export function createApi(sources, { fetchImpl = fetch, clock = () => Date.now()
     }
     const nextRefresh = Math.min(now + 60, ...current.map(data => data.retryAt));
     const expires = Math.min(...coverage.filter(source => source.expires_at > now).map(source => source.expires_at));
-    const ttl = Math.max(0, Math.floor(Math.min(expires, nextRefresh) - now));
+    const ttl = Math.max(0, Math.floor(Math.min(expires, firstPointExpiry, nextRefresh) - now));
     return new Response(body, { headers: { ...HEADERS, "Content-Type": "application/geo+json; charset=utf-8",
       "Netlify-Vary": "query=bbox", "Netlify-CDN-Cache-Control": `public, s-maxage=${ttl}, durable` } });
   };
