@@ -1,0 +1,16 @@
+{
+  "region": "SG",
+  "sources": [
+    {
+      "id": "sg-lta",
+      "name": "Singapore LTA",
+      "bounds": [103.58, 1.15, 104.12, 1.51],
+      "documentation": "https://data.gov.sg/datasets/d_e25662f1a062dd046453926aa284ba64/view",
+      "attribution": "Taxi Availability · Land Transport Authority / data.gov.sg",
+      "license_url": "https://developers.data.gov.sg/open-data-licence",
+      "url": "https://api.data.gov.sg/v1/transport/taxi-availability",
+      "interval_seconds": 60,
+      "max_age_seconds": 120
+    }
+  ]
+}
