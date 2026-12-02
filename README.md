@@ -4,6 +4,7 @@ An open registry and GeoJSON API for live taxi positions and reported availabili
 
 - [Live map](https://opentaxidata.org/)
 - [API documentation](https://opentaxidata.org/docs/)
+- [Taxi app coverage](https://opentaxidata.org/providers/)
 - [GeoJSON API](https://opentaxidata.org/v1/taxis?availability=all)
 - [Feed registry](feeds/)
 
@@ -25,7 +26,7 @@ Poll every 30–60 seconds and remove points when their source or point expiry p
 
 The map also reads [Big Boss Taxi](https://data.gov.hk/en-data/dataset/big-boss-taxi-tis_42-taxi-fleet-information-bbt) directly from its documented public endpoint. It appears on the map only because the endpoint returns HTTP 403 to the hosted API.
 
-See the [coverage dashboard](https://opentaxidata.org/#coverage) for current feed health and gaps, the [Uber, Bolt and Lime findings](https://opentaxidata.org/docs/#provider-feeds), and the [Dutch fleet submission guide](https://opentaxidata.org/docs/#dutch-feeds).
+See the [coverage dashboard](https://opentaxidata.org/#coverage) for current feed health and gaps, the [taxi app directory](https://opentaxidata.org/providers/) for provider access and documented limits, and the [Dutch fleet submission guide](https://opentaxidata.org/docs/#dutch-feeds).
 
 ## Contribute a feed
 

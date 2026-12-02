@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffcc25">
+  <meta name="description" content="See which taxi and ride-hailing apps share live vehicle positions and which feeds still need access or permission.">
+  <title>Taxi app coverage · Open Taxi Data</title>
+  <link rel="icon" href="/assets/cab-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#provider-directory">Skip to taxi app coverage</a>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="/">
+        <span class="roof-sign" aria-hidden="true">TAXI</span>
+        <span>Open Taxi Data</span>
+      </a>
+      <nav aria-label="Project links">
+        <a href="/#live-map">Live map</a>
+        <a href="/#coverage">Coverage</a>
+        <a href="/docs/">API docs</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <div class="hero">
+      <div class="shell docs-intro">
+        <h1>Taxi app coverage</h1>
+        <p>Find out which taxi and ride-hailing apps share live vehicle positions, what their integrations expose, and where a feed still needs access or permission.</p>
+      </div>
+    </div>
+    <div class="checkerboard" aria-hidden="true"></div>
+    <div class="shell provider-directory" id="provider-directory">
+      <div class="provider-tools">
+        <div id="provider-search" hidden>
+          <div class="provider-controls">
+            <label for="provider-query">Find a taxi app
+              <input type="search" id="provider-query" placeholder="Name or region" autocomplete="off">
+            </label>
+            <label for="provider-status">Coverage status
+              <select id="provider-status">
+                <option value="">All statuses</option>
+                <option value="connected">Map + API</option>
+                <option value="map">Map only</option>
+                <option value="partner">Access or permission needed</option>
+                <option value="limited">Other data or trip tracking</option>
+                <option value="needed">Feed needed</option>
+              </select>
+            </label>
+          </div>
+          <p id="provider-results" role="status"></p>
+        </div>
+        <p class="provider-note"><a href="/#coverage">Check live feed health</a><br>Reviewed <time datetime="2026-12-02">2 December 2026</time></p>
+      </div>
+      <section class="provider-region" data-provider-region>
+        <h2>International</h2>
+        <ul class="provider-list">
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://developer.uber.com/docs/riders/ride-requests/introduction">Uber</a><span class="provider-state" data-state="partner">Partner route</span></div>
+            <p>Public developer docs cover ride requests, estimates and tracking an assigned ride. A public fleet feed needs Uber’s approval.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://developer.bolt.eu/fleet-integration">Bolt (formerly Taxify)</a><span class="provider-state" data-state="partner">Fleet access</span></div>
+            <p>The Fleet API documents online drivers’ live locations and operational status for authenticated fleet partners.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://github.com/didi/TrafficIndex/blob/master/README.md">DiDi</a><span class="provider-state" data-state="limited">Research data</span></div>
+            <p>DiDi’s GAIA initiative publishes anonymised research datasets and traffic measurements.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://indrive.com/en-bw/help/passengers/how-to-track-rides">inDrive</a><span class="provider-state" data-state="limited">Trip tracking</span></div>
+            <p>The rider app tracks the assigned driver and lets riders share their trip.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://legal.taximaxim.com/operational-regulations/2466/?country=VN">Maxim</a><span class="provider-state" data-state="needed">Feed needed</span></div>
+            <p>Maxim documents taxi and private-hire bookings through its passenger app.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://yango.com/en_int/partner-program/documentation/">Yango</a><span class="provider-state" data-state="limited">Booking and pricing</span></div>
+            <p>The partner widget estimates a trip and hands off booking to Yango.</p>
+          </li>
+        </ul>
+      </section>
+      <section class="provider-region" data-provider-region>
+        <h2>Europe</h2>
+        <ul class="provider-list">
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://www.free-now.com/taxi-partner-solutions/">Freenow (FREE NOW, mytaxi)</a><span class="provider-state" data-state="partner">Fleet access</span></div>
+            <p>Its dispatch product shows vehicles’ live locations and status to participating fleets.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://developer.gett.com/docs/gett-order-details">Gett</a><span class="provider-state" data-state="partner">Trip API</span></div>
+            <p>Gett documents pickup estimates and driver details scoped to an active business booking.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://www.taxi.eu/en/">taxi.eu</a><span class="provider-state" data-state="limited">Trip tracking</span></div>
+            <p>Passengers can follow their assigned taxi’s arrival in the app.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://www.g7.fr/en/general-terms-and-conditions-of-use-and-sale">G7 Taxi</a><span class="provider-state" data-state="limited">Trip tracking</span></div>
+            <p>G7 lets riders follow the approaching taxi in real time after booking.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://www.heetch.com/blog/les-fonctionnalites-de-lapplication-heetch-que-vous-ignorez-peut-etre">Heetch</a><span class="provider-state" data-state="limited">Trip tracking</span></div>
+            <p>Heetch documents live tracking of the assigned driver and trip sharing.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://play.google.com/store/apps/details?id=com.taxiradar247.app">TaxiRadar247</a><span class="provider-state" data-state="partner">App access</span></div>
+            <p>Licensed UK drivers can opt into a nearby-driver map. An approved fleet export would support public coverage.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://colintaxi.com/live-drivers">Trident Taxis</a><span class="provider-state" data-state="partner">Reuse needed</span></div>
+            <p>The Scottish operator shows on-duty drivers who share their location on its public map. An authorised feed and reuse permission are needed.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://www.veezu.co.uk/download-the-app">Veezu</a><span class="provider-state" data-state="limited">Trip tracking</span></div>
+            <p>The UK booking app lets riders track the driver covering their booking.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://www.addisonlee.com/apps/ios-user-guide/">Addison Lee</a><span class="provider-state" data-state="limited">Trip tracking</span></div>
+            <p>Its London booking app tracks the driver assigned to a ride.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://www.tcataxi.nl/en/tca-app/">TCA Taxi</a><span class="provider-state" data-state="limited">Trip tracking</span></div>
+            <p>The Amsterdam app shows the booked driver approaching on a live map.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://www.staxi.nl/en/follow-staxi/">Staxi</a><span class="provider-state" data-state="limited">Trip tracking</span></div>
+            <p>The Dutch operator shares a tracking page for the taxi on your booking.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://rtcnv.nl/customer-service/">RTC Rotterdam</a><span class="provider-state" data-state="needed">Feed needed</span></div>
+            <p>RTC provides regional taxi booking. A documented feed of current positions is still needed.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://ecabstech.com/devdocs/ecabstech-developers.html">eCabs</a><span class="provider-state" data-state="partner">Fleet access</span></div>
+            <p>The tenant API can filter current vehicle positions by idle status and requires a tenant API key.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://www.maltataxi.mt/download">Malta Taxi</a><span class="provider-state" data-state="limited">Trip tracking</span></div>
+            <p>The Malta Taxi Licensed Association advertises real-time tracking for the taxi you book.</p>
+          </li>
+          <li class="provider-row" id="taxiway">
+            <div class="provider-top"><a href="https://opendata.imet.gr/dataset/fcd-gps">Taxiway</a><span class="provider-state" data-state="partner">Reuse needed</span></div>
+            <p>CERTH-HIT’s Thessaloniki feed returned fresh GPS observations. Public reuse needs permission and reliable vehicle counts need one current observation per taxi. <a href="https://opendata.imet.gr/about">Publisher terms</a></p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://databrowser.opendatahub.com/dataset-overview/97a62bcb-334d-4e70-8062-61e2ad16ba50">Smart Taxi Merano</a><span class="provider-state" data-state="connected">Map + API</span></div>
+            <p>Open Data Hub publishes current positions and reported availability for participating Merano taxis.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://bitaksi.com/en/faq">BiTaksi</a><span class="provider-state" data-state="partner">App access</span></div>
+            <p>The app shows nearby available taxis in Türkiye. Fleet coverage needs an approved vehicle-position feed.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://heryastadijital.ibb.istanbul/blog/detay/9/faydali-mobil-uygulamalar">iTaksi</a><span class="provider-state" data-state="needed">Feed needed</span></div>
+            <p>İstanbul’s municipal taxi app is a separate dispatch lead from BiTaksi.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://fleet.yandex.ru/docs/api/en">Yandex Go</a><span class="provider-state" data-state="partner">Fleet access</span></div>
+            <p>Yandex publishes a fleet API for service partners. A fleet would need approval to share vehicle positions publicly.</p>
+          </li>
+        </ul>
+      </section>
+      <section class="provider-region" data-provider-region>
+        <h2>North America</h2>
+        <ul class="provider-list">
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://help.lyft.com/business/hc/en-us/articles/360001599667-Concierge-API-overview">Lyft</a><span class="provider-state" data-state="partner">Partner route</span></div>
+            <p>The Concierge API covers booked rides for connected organisations. Lyft’s older public SDK listed a nearby-driver endpoint; current public reuse is unverified. <a href="https://github.com/lyft/lyft-node-sdk">Older SDK</a></p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://www.gocurb.com/curb-flow">Curb</a><span class="provider-state" data-state="partner">Dispatch API</span></div>
+            <p>Curb Flow connects dispatch fleets and partners with taxi demand, including in New York City.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://www.ridearro.com/faq/">ARRO</a><span class="provider-state" data-state="needed">Feed needed</span></div>
+            <p>ARRO documents licensed taxi booking and in-cab payment. A public live feed is still needed.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://ztrip.com/features/">zTrip</a><span class="provider-state" data-state="needed">Feed needed</span></div>
+            <p>The app serves affiliated taxi and black-car fleets. Its public materials describe booking and ride updates.</p>
+          </li>
+        </ul>
+      </section>
+      <section class="provider-region" data-provider-region>
+        <h2>Latin America</h2>
+        <ul class="provider-list">
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://developers.cabify.com/docs/journey-updates-webhook">Cabify</a><span class="provider-state" data-state="partner">Trip API</span></div>
+            <p>Business API webhooks provide the vehicle’s position for journeys booked through the account.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://99app.com/empresas/notas-de-lancamento/">99 (99Taxi)</a><span class="provider-state" data-state="partner">Trip API</span></div>
+            <p>99 for Business documents an API for corporate bookings and related ride notifications in Brazil.</p>
+          </li>
+        </ul>
+      </section>
+      <section class="provider-region" data-provider-region>
+        <h2>South and East Asia</h2>
+        <ul class="provider-list">
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://www.grab.com/sg/business/resources/">Grab</a><span class="provider-state" data-state="limited">Booking and trips</span></div>
+            <p>Grab provides app-based taxi booking and corporate trip tools. GrabMaps covers routing, places and maps. <a href="https://developer.maps.grab.com/">GrabMaps docs</a></p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://www.gojek.com/en-id/gocorp">Gojek (GoCar, GoTaxi)</a><span class="provider-state" data-state="limited">Business trips</span></div>
+            <p>GoCorp manages a company’s Gojek rides within its account.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://corp-enquiries.tada.global/">TADA</a><span class="provider-state" data-state="limited">Trip tracking</span></div>
+            <p>TADA Corporate provides real-time tracking for rides booked through the business account.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://www.cdgtaxi.com.sg/zig-driver/">ComfortDelGro Zig (CDG Zig)</a><span class="provider-state" data-state="needed">Feed needed</span></div>
+            <p>ComfortDelGro uses Zig for taxi dispatch and driver operations. Singapore’s public LTA feed doesn’t identify operators. <a href="https://data.gov.sg/datasets/d_e25662f1a062dd046453926aa284ba64/view">LTA dataset</a></p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://rydesharing.com/wp-content/uploads/2024/01/Ryde-Driver-Partners-Handbook-2024-V10_1.pdf#page=6">Ryde (RydeTAXI)</a><span class="provider-state" data-state="needed">Feed needed</span></div>
+            <p>Ryde documents taxi jobs and driver availability in its Singapore partner app.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://developers.olacabs.com/docs/ride-estimate">Ola</a><span class="provider-state" data-state="partner">Estimates API</span></div>
+            <p>Ola’s developer documentation covers the fare and pickup estimates for a proposed ride.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://rapido.bike/Privacy">Rapido</a><span class="provider-state" data-state="needed">Feed needed</span></div>
+            <p>Rapido collects on-duty driver location for operations. An approved feed would be needed for public coverage.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://nammayatri.in/open/">Namma Yatri</a><span class="provider-state" data-state="limited">Live counts</span></div>
+            <p>Its open dashboard gives live numbers of online drivers and ongoing trips.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://go.goinc.jp/en/service">GO (JapanTaxi)</a><span class="provider-state" data-state="needed">Feed needed</span></div>
+            <p>Japan’s GO app searches participating taxi fleets for a vehicle when the rider books.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://www.sride.jp/en/feature/">S.RIDE</a><span class="provider-state" data-state="needed">Feed needed</span></div>
+            <p>Its Tokyo-area taxi app documents vehicle dispatch and reservations.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://www.kakaomobility.com/contents/taxi-dispatch">Kakao T</a><span class="provider-state" data-state="needed">Feed needed</span></div>
+            <p>Kakao Mobility describes using vehicle location for its South Korean taxi dispatch service.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://www.taiwantaxi.com.tw/Article?fid=5&amp;sid=62&amp;tid=1222">Taiwan Taxi (55688)</a><span class="provider-state" data-state="partner">Dispatch access</span></div>
+            <p>The dispatch service tracks GPS and vacancy. A public export needs publisher approval.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://data.gov.hk/en-data/dataset/amigo-tis_41-taxi-fleet-information-amigo">Amigo</a><span class="provider-state" data-state="connected">Map + API</span></div>
+            <p>The Hong Kong fleet publishes its taxi positions and operational status as open data.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://data.gov.hk/en-data/dataset/joie-tis_43-taxi-fleet-information-joie">Joie</a><span class="provider-state" data-state="connected">Map + API</span></div>
+            <p>The Hong Kong fleet publishes its taxi positions and operational status as open data.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://data.gov.hk/en-data/dataset/big-boss-taxi-tis_42-taxi-fleet-information-bbt">Big Boss Taxi</a><span class="provider-state" data-state="map">Map only</span></div>
+            <p>The Hong Kong fleet feed works directly in the browser. The hosted API currently receives an access error.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://www.td.gov.hk/en/transport_in_hong_kong/public_transport/taxi/tfli2024/index.html">Big Bee Taxi</a><span class="provider-state" data-state="needed">Feed needed</span></div>
+            <p>The Hong Kong Transport Department lists the fleet’s booking app. A published position feed is still needed.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://www.td.gov.hk/en/transport_in_hong_kong/public_transport/taxi/tfli2024/index.html">SynCab</a><span class="provider-state" data-state="needed">Feed needed</span></div>
+            <p>The Hong Kong Transport Department lists the fleet’s booking app. A published position feed is still needed.</p>
+          </li>
+        </ul>
+      </section>
+      <section class="provider-region" data-provider-region>
+        <h2>Middle East and Africa</h2>
+        <ul class="provider-list">
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://builders.careem.com/docs/tools/user/">Careem</a><span class="provider-state" data-state="limited">Trip tracking</span></div>
+            <p>Careem documents tracking for an ongoing activity tied to a booking or order reference.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://www.halaride.com/faq/">Hala Taxi</a><span class="provider-state" data-state="limited">Trip tracking</span></div>
+            <p>Hala offers licensed taxi booking through Careem and shares live tracking for the booked ride.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://www.jeeny.me/en/services">Jeeny</a><span class="provider-state" data-state="needed">Feed needed</span></div>
+            <p>Jeeny documents ride-hailing services in Saudi Arabia and Jordan. A public vehicle-position feed is still needed.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://partners.little.bz/documents/guidelines.pdf">Little</a><span class="provider-state" data-state="needed">Feed needed</span></div>
+            <p>Little operates driver and passenger apps for ride-hailing in Kenya. A public vehicle-position feed is still needed.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://www.safeboda.com/uganda-website/services-ug">SafeBoda (SafeCar)</a><span class="provider-state" data-state="needed">Feed needed</span></div>
+            <p>SafeCar is SafeBoda’s car-hailing service in Uganda. A public car-position feed is still needed.</p>
+          </li>
+        </ul>
+      </section>
+      <section class="provider-region" data-provider-region>
+        <h2>Oceania</h2>
+        <ul class="provider-list">
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://help.13cabs.com.au/en/articles/9233580-where-is-my-cab">13cabs and Silver Service</a><span class="provider-state" data-state="limited">Trip tracking</span></div>
+            <p>The Australian taxi service provides a live tracking link for a specific booking.</p>
+          </li>
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://www.rydo.com.au/app/">Rydo</a><span class="provider-state" data-state="limited">Trip tracking</span></div>
+            <p>The Australian taxi app lets passengers track their booked taxi.</p>
+          </li>
+        </ul>
+      </section>
+      <section class="provider-region" data-provider-region>
+        <h2>Related mobility</h2>
+        <ul class="provider-list">
+          <li class="provider-row">
+            <div class="provider-top"><a href="https://www.li.me/en-gb/about/partners/transit-portal/">Lime</a><span class="provider-state" data-state="limited">Bike and scooter feed</span></div>
+            <p>Lime publishes shared bike and scooter availability through GBFS.</p>
+          </li>
+        </ul>
+      </section>
+      <section class="provider-submit" aria-labelledby="provider-submit-title">
+        <h2 id="provider-submit-title">Know a live feed?</h2>
+        <p>A useful feed has timestamped taxi positions, availability where reported, and permission for public map display and API redistribution.</p>
+        <a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data/issues/new?title=Taxi%20app%20feed&amp;body=App%20and%20service%20area%0A%0AFeed%20URL%20or%20publisher%20documentation%0A%0ALicence%20or%20reuse%20permission">Suggest a taxi app or feed</a> · <a href="/docs/#publish-a-feed">Feed requirements</a>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="/assets/providers.mjs"></script>
+</body>
+</html>

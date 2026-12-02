@@ -19,6 +19,7 @@
       </a>
       <nav aria-label="Project links">
         <a href="/#live-map">Live map</a>
+        <a href="/providers/">Taxi apps</a>
         <a href="/v1/taxis?availability=all">GeoJSON response</a>
         <a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data">GitHub</a>
       </nav>
@@ -118,15 +119,8 @@ loadTaxis().then(console.log).catch(console.error);</code></pre>
         <p><a href="https://data.gov.hk/en-data/dataset/big-boss-taxi-tis_42-taxi-fleet-information-bbt">Big Boss Taxi</a> appears on the map through a direct browser request to the operator. See the <a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data#contribute-a-feed">feed submission guide</a> to add coverage.</p>
       </section>
       <section aria-labelledby="provider-feeds">
-        <h2 id="provider-feeds">Uber, Bolt and Lime</h2>
-        <dl>
-          <dt>Uber · Pickup estimates</dt>
-          <dd>The public developer documentation covers pickup times, fares and ride options. We found no public feed of individual available cars. <a href="https://developer.uber.com/docs/guest-rides/guest-ride-api-build-guide/pulling-product-estimates">Uber developer docs</a></dd>
-          <dt>Bolt · Fleet access</dt>
-          <dd>Bolt’s fleet API includes live driver locations and operational status for authenticated fleets. A public integration would need permission to republish live vehicle positions. <a href="https://developer.bolt.eu/fleet-integration">Bolt Fleet API</a></dd>
-          <dt>Lime · Shared bikes and scooters</dt>
-          <dd>Lime’s GBFS feed provides bike and scooter locations and availability. <a href="https://www.li.me/en-gb/about/partners/transit-portal/">Lime transit partner docs</a></dd>
-        </dl>
+        <h2 id="provider-feeds">Taxi app coverage</h2>
+        <p>Check which apps provide current taxi positions, which require fleet access or reuse permission, and what their published integrations support. The <a href="/providers/">taxi app directory</a> links to the evidence for each provider.</p>
       </section>
       <section aria-labelledby="dutch-feeds" lang="nl">
         <h2 id="dutch-feeds">Nederlandse taxibron aanmelden</h2>

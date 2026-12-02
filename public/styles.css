@@ -343,6 +343,73 @@ h1 { margin-top: .5rem; font-size: clamp(3.35rem, 8.5vw, 7.5rem); line-height: .
 .api-guide dt { font-weight: 700; }
 .api-guide dd { margin: .15rem 0 .7rem; }
 
+.provider-directory {
+  max-width: 59rem;
+  padding-block: 1.75rem 4rem;
+}
+
+.provider-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem 2rem;
+  align-items: start;
+  justify-content: space-between;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border-radius: .25rem;
+  color: var(--paper);
+  background: var(--dash);
+}
+
+#provider-search { flex: 1 1 34rem; min-width: 0; }
+.provider-controls { display: flex; flex-wrap: wrap; gap: .3rem .85rem; }
+.provider-controls label { display: grid; flex: 1 1 14rem; min-width: 0; font-weight: 700; }
+.provider-controls :is(input, select) {
+  width: 100%;
+  margin-block: .35rem;
+  padding: .6rem .75rem;
+  border: 1px solid var(--trim);
+  border-radius: .2rem;
+  color: var(--ink);
+  background: var(--paper);
+  font: inherit;
+}
+
+.provider-controls :is(input, select):focus-visible { outline-color: var(--yellow); }
+#provider-results, .provider-note { font-size: .875rem; }
+.provider-note { flex: 0 1 auto; }
+.provider-note a { color: var(--yellow); font-weight: 700; }
+.provider-region, .provider-submit { margin-top: 2rem; }
+.provider-directory h2 { font-size: clamp(2rem, 4vw, 3rem); line-height: 1; }
+.provider-list { list-style: none; padding: 0; margin: .65rem 0 0; }
+.provider-row {
+  padding-block: .65rem .8rem;
+  border-top: 1px solid color-mix(in oklch, var(--trim) 45%, transparent);
+  scroll-margin-top: 1rem;
+}
+
+.provider-row:target { border-color: var(--ink); background: color-mix(in oklch, var(--yellow) 22%, var(--paper)); }
+.provider-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem .75rem; }
+.provider-top a { font-size: 1.0625rem; font-weight: 750; }
+.provider-row p { margin-top: .2rem; max-width: 76ch; font-size: .9rem; }
+.provider-state {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .175rem .45rem;
+  border: 1px solid currentColor;
+  border-radius: .2rem;
+  color: oklch(38% .025 85);
+  background: color-mix(in oklch, currentColor 7%, var(--paper));
+  font: 700 .75rem/1.35 Chivo, sans-serif;
+}
+
+.provider-state::before { content: ""; flex: none; width: .44rem; height: .44rem; border-radius: 50%; background: currentColor; }
+.provider-state:is([data-state="connected"], [data-state="map"]) { color: oklch(37% .10 150); }
+.provider-state[data-state="partner"] { color: oklch(39% .105 70); }
+.provider-state[data-state="needed"] { color: oklch(41% .15 26); }
+.provider-submit p { margin-block: .55rem; }
+.provider-submit a { font-weight: 700; }
+
 @media (max-width: 50rem) {
   .coverage-panel {
     grid-template-areas: "meter" "feeds" "gaps";
