@@ -269,6 +269,46 @@ loadTaxis().then(console.log).catch(console.error);</code></pre>
           <dd>The <a href="https://data.wenzhou.gov.cn/jdop_front/detail/api.do?iid=8798">municipal catalogue</a> lists a six-month update cycle and API access by application. An anonymous request to the documented count endpoint returned a missing-credential error.</dd>
         </dl>
       </section>
+      <section aria-labelledby="south-korea-feeds">
+        <h2 id="south-korea-feeds">South Korea</h2>
+        <dl>
+          <dt>Seoul T Data · Mixed vehicle positions</dt>
+          <dd>Seoul’s <a href="https://t-data.seoul.go.kr/dataprovide/trafficdataviewopenapi.do?data_id=10118">C-ITS position API</a> documents GPS coordinates and timestamps. It requires a key and uses one type code for both passenger cars and taxis. Taxi coverage would need a way to distinguish them.</dd>
+          <dt>National accessible transport · Availability counts</dt>
+          <dd>The <a href="https://www.data.go.kr/en/data/15140825/openapi.do">national mobility-support API</a> lists counts of operating and available accessible vehicles, reservations and waiting requests by centre. The <a href="https://www.data.go.kr/data/15165682/fileData.do">TIMS public dataset</a> provides monthly taxi activity in 500-metre grids.</dd>
+          <dt>Kakao T and Uber Taxi · Dispatch</dt>
+          <dd><a href="https://www.kakaomobility.com/contents/taxi-dispatch">Kakao Mobility</a> describes how it uses vehicle locations for dispatch. <a href="https://www.uber.com/kr/ko/ride/ubertaxi/">Uber Taxi</a> offers local taxi bookings. A pilot could start with a participating fleet and its approved position export.</dd>
+        </dl>
+      </section>
+      <section aria-labelledby="philippines-feeds">
+        <h2 id="philippines-feeds">Philippines and nearby markets</h2>
+        <dl>
+          <dt>Cebu Taxi · Live fleet GPS</dt>
+          <dd>The <a href="https://cebutaxi.com/about">Metro Cebu dispatch platform</a> serves franchised, metered taxis. Its <a href="https://cebutaxi.com/legal/privacy">data policy</a> says it collects live vehicle locations while drivers are online. A public pilot needs permission and a timestamped export from a participating operator.</dd>
+          <dt>GrabTaxi, JoyRide and inDrive · Booking apps</dt>
+          <dd><a href="https://www.grab.com/ph/transport/">GrabTaxi</a> and <a href="https://joyride.com.ph/">JoyRide</a> offer car rides. <a href="https://indrive.com/en-ph/safety/passengers">inDrive</a> documents tracking and sharing a booked trip. Grab’s <a href="https://www.grab.com/ph/press/tech-product/real-time-data-grab-world-bank-helps-philippine-government-improve-traffic-management-major-cities/">Philippine OpenTraffic collaboration</a> used driver GPS to produce road speeds and congestion measures.</dd>
+          <dt>Thailand and Indonesia · Fleet leads</dt>
+          <dd>Thailand’s <a href="https://gps.dlt.go.th/">Department of Land Transport GPS centre</a> and <a href="https://qrverify.dlt.go.th/">Taxi Dee Prom</a> cover vehicle monitoring and taxi verification. Indonesia’s <a href="https://www.bluebirdgroup.com/blog/7-fitur-aplikasi-mybluebird-untuk-si-paling-traveler?lang=id">MyBluebird</a> app covers booking and trip tools. These markets need a public position feed from a fleet or dispatch provider.</dd>
+        </dl>
+      </section>
+      <section aria-labelledby="africa-feeds">
+        <h2 id="africa-feeds">Africa</h2>
+        <p>Ma3flow, Taxi Yami and Traaf were checked on <time datetime="2026-12-02">2 December 2026</time>.</p>
+        <dl>
+          <dt>South Africa · Taxi Yami</dt>
+          <dd>The <a href="https://taxiyami.co.za/#coverage">Mpumalanga minibus taxi pilot</a> publishes a map of pickups, routes and approximate online vehicle locations. The map loaded and reported zero online taxis when checked. A documented feed and permission for reuse would support a pilot.</dd>
+          <dt>Kenya and Uganda · Ma3flow, Little and SafeCar</dt>
+          <dd>Nairobi’s <a href="https://ma3flow.com/map">Ma3flow matatu map</a> reported its live stream offline during the check. <a href="https://partners.little.bz/documents/guidelines.pdf">Little</a> and <a href="https://www.safeboda.com/uganda-website/services-ug">SafeCar</a> are car-hailing leads in Kenya and Uganda. Both need an operator-approved vehicle export.</dd>
+          <dt>Côte d’Ivoire and Ghana · Traaf and TrotroLive</dt>
+          <dd>The <a href="https://traaf.app/playground/requete?e=gtfs-rt&amp;name=vehicle-positions&amp;scope=public&amp;vue=carte">Traaf playground’s public positions request</a> returned HTTP 503. Abidjan’s <a href="https://data.gouv.ci/datasets/abidjantransport-lignes">open route dataset</a> includes shared taxis. Accra’s <a href="https://www.trotro.live/map">TrotroLive map</a> offers routes and trip planning and says vehicle tracking is coming.</dd>
+          <dt>Nigeria, Togo, Benin and Republic of the Congo · Operator leads</dt>
+          <dd><a href="https://www.lagride.ng/">LagRide</a> is a city cab platform in Lagos. <a href="https://website.gozem.co/corporate-tg/en/car/">Gozem</a> offers chauffeured cars in Togo and operates in <a href="https://gozem.co/bj/fr/lancement-de-gozem-a-brazzaville/">Benin and Brazzaville</a>. Coverage needs a current vehicle export from an operator.</dd>
+          <dt>North Africa · Morocco, Algeria and Egypt</dt>
+          <dd>Morocco’s <a href="https://taaxi.ma/en/index.html">Taaxi</a> shows drivers a live map of passenger demand by area. <a href="https://yassir.com/algeria/faq/">Yassir</a> documents ride booking in Algeria, and <a href="https://www.uber.com/global/en/r/cities/cairo-cairo-eg/">Uber</a> does so in Cairo. These are leads for a fleet export.</dd>
+          <dt>Ethiopia and Djibouti · RIDE</dt>
+          <dd><a href="https://ride8294.com/">RIDE 8294</a> dispatches taxis in both countries. An approved position feed from RIDE or a participating fleet would support coverage.</dd>
+        </dl>
+      </section>
       <section aria-labelledby="taiwan-feeds">
         <h2 id="taiwan-feeds">Taiwan</h2>
         <p><a href="https://www.taiwantaxi.com.tw/Article?fid=4&amp;sid=10600&amp;tid=10601">Taiwan Taxi offers real-time GPS data</a>. Its <a href="https://www.taiwantaxi.com.tw/Article?fid=5&amp;sid=62&amp;tid=1222">dispatch system tracks whether taxis are vacant or occupied</a>. A Taipei pilot would need a public export of current taxi positions and permission for map display and API redistribution.</p>
