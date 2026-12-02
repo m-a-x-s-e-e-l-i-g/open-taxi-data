@@ -184,6 +184,36 @@ loadTaxis().then(console.log).catch(console.error);</code></pre>
         </details>
         <p><a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data/issues/new?title=New%20York%20City%20live%20taxi%20feed&amp;body=Provider%20and%20service%20area%0A%0AFeed%20URL%20or%20documentation%0A%0AHow%20available%20taxis%20are%20identified%0A%0AGPS%20timestamp%20and%20update%20interval%0A%0ALicence%20or%20permission%20for%20public%20map%20and%20API">Submit an NYC feed</a> · <a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data#contribute-a-feed">Feed specification</a></p>
       </section>
+      <section aria-labelledby="turkiye-feeds">
+        <h2 id="turkiye-feeds">Türkiye</h2>
+        <dl>
+          <dt>BiTaksi · Fleet pilot lead</dt>
+          <dd><a href="https://bitaksi.com/">BiTaksi</a> connects riders with nearby taxis through its app. We found no published feed of individual available vehicles. An İstanbul pilot could start with a local taxi cooperative or a feed approved by BiTaksi.</dd>
+          <dt>İzmir open data · Taxi stands</dt>
+          <dd><a href="https://acikveri.bizizmir.com/dataset/taksi-durak-bilgileri">İzmir’s public dataset</a> gives the locations of taxi stands. A live fleet feed would need each vehicle’s latest GPS observation and availability status.</dd>
+        </dl>
+        <p><a href="https://bitaksi.com/en/contact">Contact BiTaksi</a> · <a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data/issues/new?title=T%C3%BCrkiye%20live%20taxi%20feed&amp;body=Operator%20and%20service%20area%0A%0AFeed%20URL%20or%20documentation%0A%0AHow%20available%20taxis%20are%20identified%0A%0AGPS%20timestamp%20and%20update%20interval%0A%0ALicence%20or%20permission%20for%20public%20map%20and%20API">Submit a Türkiye feed</a></p>
+      </section>
+      <section aria-labelledby="india-feeds">
+        <h2 id="india-feeds">India</h2>
+        <dl>
+          <dt>Namma Yatri · Live aggregate data</dt>
+          <dd>Its <a href="https://nammayatri.in/open/">public dashboard</a> shows live counts of online drivers and ongoing trips. A Bengaluru pilot would need a separate, opt-in export of individual taxis ready to accept rides.</dd>
+          <dt>ONDC and Ola · Booking integrations</dt>
+          <dd><a href="https://www.ondc.org/pages/shared-mobility.html">ONDC</a> publishes a mobility protocol for participating services. <a href="https://developers.olacabs.com/docs/ride-estimate">Ola’s partner API</a> documents ride categories, pickup estimates and fares. We found no public taxi-position feed through either route.</dd>
+        </dl>
+        <p><a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data/issues/new?title=India%20live%20taxi%20feed&amp;body=Operator%20and%20service%20area%0A%0AFeed%20URL%20or%20documentation%0A%0AHow%20available%20taxis%20are%20identified%0A%0AGPS%20timestamp%20and%20update%20interval%0A%0ALicence%20or%20permission%20for%20public%20map%20and%20API">Submit an India feed</a> · <a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data#contribute-a-feed">Feed specification</a></p>
+      </section>
+      <section aria-labelledby="russia-feeds">
+        <h2 id="russia-feeds">Russia</h2>
+        <dl>
+          <dt>TaxiMaster · Dispatch API</dt>
+          <dd><a href="https://help.taximaster.ru/TM_API">TaxiMaster’s operator API</a> documents timestamped GPS positions and a search for free vehicles. It requires operator credentials. A fleet pilot would need an approved export with real GPS observations for available taxis.</dd>
+          <dt>Yandex Taxi and FGIS Taxi · Fleet access and licensing</dt>
+          <dd><a href="https://fleet.yandex.ru/docs/api/en">Yandex Taxi’s fleet API</a> is for service partners. The <a href="https://www.mintrans.gov.ru/activities/94/7/366">Ministry of Transport’s FGIS Taxi</a> publishes regional registration records. We found no public availability feed from either source.</dd>
+        </dl>
+        <p><a href="https://www.taximaster.ru/contacts/">Contact TaxiMaster</a> · <a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data/issues/new?title=Russia%20live%20taxi%20feed&amp;body=Operator%20and%20service%20area%0A%0AFeed%20URL%20or%20documentation%0A%0AHow%20available%20taxis%20are%20identified%0A%0AGPS%20timestamp%20and%20update%20interval%0A%0ALicence%20or%20permission%20for%20public%20map%20and%20API">Submit a Russia feed</a></p>
+      </section>
       <section aria-labelledby="restricted-feeds">
         <h2 id="restricted-feeds">Live data with restricted access</h2>
         <p>See <a href="#german-feeds" lang="de">Live-Taxidaten für Deutschland</a> for the German operators and their access requirements.</p>
