@@ -1,16 +1,39 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
+import { extname } from "node:path";
 import { createApi, readRegistry } from "./src/taxis.js";
 
 const api = createApi(await readRegistry());
-const index = await readFile(new URL("./public/index.html", import.meta.url));
+const publicRoot = new URL("./public/", import.meta.url);
+const contentTypes = new Map([
+  [".html", "text/html; charset=utf-8"],
+  [".css", "text/css; charset=utf-8"],
+  [".svg", "image/svg+xml"],
+  [".woff2", "font/woff2"],
+  [".webp", "image/webp"],
+  [".txt", "text/plain; charset=utf-8"],
+]);
 const port = Number(process.env.PORT ?? 8787);
+
+async function publicResponse(request) {
+  const { pathname } = new URL(request.url);
+  if (request.method !== "GET") return;
+  const path = pathname === "/" ? "/index.html" : pathname;
+  if (path !== "/index.html" && path !== "/styles.css" && !/^\/assets\/[a-z0-9][a-z0-9.-]*$/i.test(path)) return;
+  const type = contentTypes.get(extname(path));
+  if (!type) return;
+  try {
+    const body = await readFile(new URL(`.${path}`, publicRoot));
+    return new Response(body, { headers: { "Content-Type": type } });
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+}
 
 createServer(async (req, res) => {
   try {
     const request = new Request(new URL(req.url, "http://localhost"), { method: req.method });
-    const response = request.method === "GET" && new URL(request.url).pathname === "/"
-      ? new Response(index, { headers: { "Content-Type": "text/html; charset=utf-8" } }) : await api(request);
+    const response = await publicResponse(request) ?? await api(request);
     res.writeHead(response.status, Object.fromEntries(response.headers));
     res.end(Buffer.from(await response.arrayBuffer()));
   } catch {

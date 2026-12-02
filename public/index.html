@@ -3,49 +3,56 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffcc25">
   <meta name="description" content="Live, open taxi availability data, with a contributor-maintained feed registry and public GeoJSON API.">
   <title>Open Taxi Data</title>
+  <link rel="icon" href="/assets/cab-icon.svg" type="image/svg+xml">
+  <link rel="preload" href="/assets/barlow-condensed-800.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.1/dist/maplibre-gl.css">
-  <style>
-    :root { color-scheme: light; font-family: system-ui, sans-serif; color: #152b25; background: #f3f5ef; }
-    * { box-sizing: border-box; }
-    body { margin: 0; }
-    main { max-width: 90rem; margin: auto; padding: clamp(1rem, 3vw, 2.75rem); }
-    header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
-    h1 { margin: 0; font-size: clamp(2.15rem, 5vw, 3.8rem); letter-spacing: -.06em; line-height: 1; }
-    h2 { font-size: 1.1rem; margin: 0 0 .75rem; }
-    p { margin: .65rem 0 0; line-height: 1.5; }
-    nav { display: flex; flex-wrap: wrap; gap: .6rem; }
-    nav a, button { display: inline-flex; min-height: 44px; align-items: center; padding: .5rem .85rem; border: 1px solid #aeb9a3; border-radius: .45rem; color: inherit; background: #fff; font: inherit; font-weight: 650; }
-    a { color: #1d5e51; text-underline-offset: .15em; }
-    button { cursor: pointer; }
-    .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(15rem, 20rem); gap: 1rem; }
-    #map { height: min(72dvh, 52rem); min-height: 23rem; background: #e2e8dd; border: 1px solid #c8d0c0; border-radius: .7rem; }
-    aside { padding: 1.1rem; align-self: start; border-top: 3px solid #296d5d; background: #fff; border-radius: .45rem; }
-    ul { list-style: none; padding: 0; margin: .9rem 0 0; }
-    li { padding: .85rem 0; border-top: 1px solid #dae0d8; }
-    small { display: block; margin-top: .5rem; color: #525f56; }
-    @media (max-width: 50rem) { .layout { grid-template-columns: 1fr; } #map { height: 55dvh; min-height: 18rem; } }
-  </style>
+  <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <main>
-    <header>
-      <div><h1>Open Taxi Data</h1><p>Live locations of taxis available for hire.</p></div>
+  <a class="skip-link" href="#live-map">Skip to live map</a>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="/">
+        <span class="roof-sign" aria-hidden="true">TAXI</span>
+        <span>Open Taxi Data</span>
+      </a>
       <nav aria-label="Project links">
         <a href="/v1/taxis">GeoJSON API</a>
         <a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data">GitHub</a>
       </nav>
-    </header>
-    <div class="layout">
-      <div id="map" aria-label="Live map of available taxis"></div>
-      <aside aria-labelledby="coverage">
-        <h2 id="coverage">Coverage</h2>
-        <p id="status" role="status">Loading taxi availability…</p>
-        <ul id="sources"></ul>
-        <p><a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data#contribute-a-feed">Contribute a feed</a></p>
-      </aside>
     </div>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="page-title">
+      <div class="shell hero-inner">
+        <div class="hero-copy">
+          <p class="eyebrow hero-label">Open feed registry</p>
+          <h1 id="page-title">Open<br>Taxi Data</h1>
+          <p class="hero-intro">Live locations of taxis available for hire.</p>
+          <a class="map-link" href="#live-map">View live map</a>
+        </div>
+        <div class="cab-scene">
+          <div class="street-grid" aria-hidden="true"></div>
+          <img class="cab" src="/assets/yellow-cab.webp" width="1400" height="705" alt="" fetchpriority="high">
+        </div>
+      </div>
+    </section>
+    <div class="checkerboard" aria-hidden="true"></div>
+    <section class="shell dashboard" id="live-map" aria-labelledby="map-title">
+      <h2 id="map-title">Live taxi map</h2>
+      <div class="layout">
+        <div id="map" aria-label="Live map of available taxis"></div>
+        <aside aria-labelledby="coverage">
+          <p id="status" role="status">Loading taxi availability…</p>
+          <h3 id="coverage">Coverage</h3>
+          <ul id="sources"></ul>
+          <a class="contribute" href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data#contribute-a-feed">Contribute a feed</a>
+        </aside>
+      </div>
+    </section>
   </main>
   <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
   <script type="module">
@@ -60,7 +67,7 @@
         map.addSource("taxis", { type: "geojson", data });
         map.addLayer({ id: "taxis", type: "circle", source: "taxis", paint: {
           "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 2, 15, 5],
-          "circle-color": "#efb329", "circle-stroke-width": 1, "circle-stroke-color": "#604317"
+          "circle-color": "#ffc523", "circle-stroke-width": 1, "circle-stroke-color": "#342811"
         }});
       });
     } catch { document.querySelector("#map").textContent = "Map unavailable on this device."; }
@@ -69,7 +76,10 @@
     }
     function render() {
       map?.getSource("taxis")?.setData(data);
-      status.textContent = `${data.features.length.toLocaleString()} available taxis`;
+      const readout = document.createElement("span");
+      readout.className = "meter-value";
+      readout.textContent = data.features.length.toLocaleString();
+      status.replaceChildren(readout, " available taxis");
       list.replaceChildren();
       for (const source of data.sources) {
         const row = document.createElement("li"), button = document.createElement("button");
