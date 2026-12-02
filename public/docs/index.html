@@ -252,6 +252,23 @@ loadTaxis().then(console.log).catch(console.error);</code></pre>
         <p>DFHV announced <a href="https://dfhv.dc.gov/release/dc-launches-technology-provide-real-time-transportation-information">Where Are the Taxis</a> as a real-time availability API for registered developers. The current <a href="https://dfhv-api-documentation.terraiq.io/api-details#api=dfhv-api-prod">DFHV production reference</a> documents submissions of taxi locations and availability, plus trip reads. We found no published operation for reading available vehicle locations in that reference. A pilot needs DFHV to confirm access and public reuse.</p>
         <p><a href="mailto:dfhv.datahubsupport@dc.gov?subject=Washington%2C%20D.C.%20public%20taxi%20availability&amp;body=Hello%20DFHV%20data%20team%2C%0A%0AOpen%20Taxi%20Data%20(https%3A%2F%2Fopentaxidata.org)%20publishes%20a%20public%20map%20and%20GeoJSON%20API%20of%20live%20taxi%20positions.%20Is%20the%20Where%20Are%20the%20Taxis%20availability%20API%20still%20available%20to%20external%20developers%2C%20or%20is%20there%20a%20current%20option%20for%20a%20small%20pilot%20with%20licensed%20D.C.%20taxis%3F%0A%0AWe%20would%20use%20recent%20GPS%20positions%2C%20observation%20timestamps%20and%20reported%20availability%20where%20known.%20We%20do%20not%20need%20vehicle%20or%20driver%20IDs%2C%20bookings%2C%20passengers%20or%20trip%20history.%20Could%20you%20share%20a%20sample%20and%20confirm%20whether%20the%20locations%20may%20be%20published%20on%20a%20public%20map%20and%20redistributed%20through%20an%20API%3F%0A%0AThank%20you">Draft an availability request to DFHV</a></p>
       </section>
+      <section aria-labelledby="mainland-china-feeds">
+        <h2 id="mainland-china-feeds">Mainland China</h2>
+        <dl>
+          <dt>Meituan for Business · Nearby drivers</dt>
+          <dd>Its <a href="https://h5.dianping.com/app/bep-docs/sky-doc/car/api_interface.html">ride-hailing API</a> documents nearby vehicle coordinates, a taxi category, and an optional position timestamp. <a href="https://h5.dianping.com/app/bep-docs/sky-doc/api.html">Access requires enterprise credentials</a>. A public pilot would need confirmed GPS freshness and redistribution permission.</dd>
+          <dt>CaoCao Mobility · Nearby drivers</dt>
+          <dd>The <a href="https://open.caocaokeji.cn/zh-cn/docs/caocao_open/travel/2.4queryNearbyDriver.html">nearby-driver API</a> returns positions for drivers accepting immediate requests. The request requires an issued client ID and a signature. A public feed would need a separate agreement.</dd>
+          <dt>DiDi and Amap · Ride and fleet integrations</dt>
+          <dd><a href="https://mcp.didichuxing.com/api">DiDi’s driver location tool</a> takes an active order ID. <a href="https://developer.amap.com/api/mobility-reference/server/others/vdc">Amap’s vehicle sync interface</a> lets mobility partners upload their own fleet positions and status.</dd>
+          <dt>Shenzhen · SZ Taxi</dt>
+          <dd>The city’s <a href="https://www.sz.gov.cn/cn/xxgk/zfxxgj/zwdt/content/post_12295752.html">launch notice for <span lang="zh-Hans">SZ坐出租</span></a> describes a joint dispatch platform with plans to connect about 22,000 street-hail taxis. The notice describes in-app ride tracking. A public fleet export still needs confirmation from Shenzhen’s Transport Bureau or a participating operator.</dd>
+          <dt>Hangzhou · Taxi data collection</dt>
+          <dd>The city’s <a href="https://www.ccgp.gov.cn/cggg/dfgg/gkzb/202606/t20260627_26829234.htm">2026 tender</a> covers street-hail taxi data collection and public travel information. A public vehicle-position endpoint is still unverified.</dd>
+          <dt>Rui’an (Wenzhou) · Taxi trajectory archive</dt>
+          <dd>The <a href="https://data.wenzhou.gov.cn/jdop_front/detail/api.do?iid=8798">municipal catalogue</a> lists a six-month update cycle and API access by application. An anonymous request to the documented count endpoint returned a missing-credential error.</dd>
+        </dl>
+      </section>
       <section aria-labelledby="taiwan-feeds">
         <h2 id="taiwan-feeds">Taiwan</h2>
         <p><a href="https://www.taiwantaxi.com.tw/Article?fid=4&amp;sid=10600&amp;tid=10601">Taiwan Taxi offers real-time GPS data</a>. Its <a href="https://www.taiwantaxi.com.tw/Article?fid=5&amp;sid=62&amp;tid=1222">dispatch system tracks whether taxis are vacant or occupied</a>. A Taipei pilot would need a public export of current taxi positions and permission for map display and API redistribution.</p>
