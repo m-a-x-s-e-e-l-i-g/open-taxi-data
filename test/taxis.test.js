@@ -67,6 +67,24 @@ test("GeoJSON positions without reported availability remain usable", async () =
   assert.deepEqual(data.features.map(feature => feature.properties.availability), ["unknown", "unavailable", "unknown", "available"]);
 });
 
+test("counted MultiPoints retain separate taxis at the same coordinates", async () => {
+  const same = [103.85, 1.30];
+  const coordinates = [same, same, [103.90, 1.33], [4, 51]];
+  const load = async taxi_count => {
+    const service = createApi([singapore], { clock: () => start, fetchImpl: async () => Response.json({
+      type: "FeatureCollection", observed_at: start,
+      features: [{ type: "Feature", properties: { taxi_count }, geometry: { type: "MultiPoint", coordinates } }]
+    }) });
+    const response = await service(request("?availability=all&bbox=103.8,1.2,103.88,1.4"));
+    return (await response.json()).features;
+  };
+  const features = await load(coordinates.length);
+  assert.deepEqual(features.map(point => point.geometry.coordinates), [same, same]);
+  assert.deepEqual(features.map(point => point.id), ["sg-lta:103.85,1.3", "sg-lta:103.85,1.3:2"]);
+  assert.ok(features.every(point => point.properties.availability === "available"));
+  assert.equal((await load(coordinates.length - 1)).length, 1);
+});
+
 test("coverage distinguishes healthy empty, expired, unreadable and denied feeds", async () => {
   let now = start;
   let upstream = () => Response.json({ type: "FeatureCollection", observed_at: now, features: [] });

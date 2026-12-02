@@ -64,7 +64,7 @@ curl 'https://opentaxidata.org/v1/taxis?bbox=113.81,22.14,114.45,22.58&amp;avail
         <p>This example shows the optional fields for a Hong Kong point. Singapore positions come from the LTA’s available-taxi feed and use its snapshot timestamp.</p>
         <dl>
           <dt><code>id</code></dt>
-          <dd>Identifies a location within a feed. It changes when the coordinates change.</dd>
+          <dd>Identifies a point within a snapshot. Taxis may share coordinates and still have different IDs. For example, a second taxi at that location can have a <code>:2</code> suffix. Treat the ID as a point identifier and use <code>motion_id</code> for matching vehicle reports across snapshots when a source supplies it.</dd>
           <dt><code>availability</code></dt>
           <dd>Always present. <code>available</code> means the source reported that the taxi could be hired. <code>unavailable</code> includes occupied and out-of-service taxis with a current position. <code>unknown</code> means there is no recognised, current availability report for that position.</dd>
           <dt><code>observed_at</code> and <code>expires_at</code></dt>
@@ -189,6 +189,14 @@ loadTaxis().then(console.log).catch(console.error);</code></pre>
         </details>
         <p><a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data/issues/new?title=New%20York%20City%20live%20taxi%20feed&amp;body=Provider%20and%20service%20area%0A%0AFeed%20URL%20or%20documentation%0A%0AAvailability%20field%20if%20reported%0A%0AGPS%20timestamp%20and%20update%20interval%0A%0ALicence%20or%20permission%20for%20public%20map%20and%20API">Submit an NYC feed</a> · <a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data#contribute-a-feed">Feed specification</a></p>
       </section>
+      <section aria-labelledby="san-francisco-feeds">
+        <h2 id="san-francisco-feeds">San Francisco</h2>
+        <p>Licensed dispatch providers send timestamped taxi GPS to SFMTA’s Electronic Access Taxi System. Its <a href="https://www.sfmta.com/sites/default/files/reports-and-documents/2023/11/sfmta_taxi_api_3.2.2._20231101-.pdf#page=9">telemetry specification</a> documents an authenticated submission interface. The <a href="https://www.sfmta.com/notices/revised-taxi-e-hail-requirements-notices">e-hail rules</a> also require dispatch apps to show available taxis by vehicle type. A live coverage pilot would need SFMTA or a dispatch provider to approve a public read feed.</p>
+      </section>
+      <section aria-labelledby="municipal-taxi-apps">
+        <h2 id="municipal-taxi-apps">Barcelona and Rome</h2>
+        <p>Barcelona’s metropolitan transport authority offers immediate taxi requests through <a href="https://taxi.amb.cat/en/picmi">Picmi Taxi</a>. <a href="https://www.comune.roma.it/web/it/scheda-servizi.page?contentId=INF47781">Roma Capitale’s Chiama Taxi</a> connects riders with local taxis. For either city, an approved public feed could start with a single dispatch operator and include one fresh position per participating taxi.</p>
+      </section>
       <section aria-labelledby="turkiye-feeds">
         <h2 id="turkiye-feeds">Türkiye</h2>
         <dl>
@@ -238,7 +246,7 @@ loadTaxis().then(console.log).catch(console.error);</code></pre>
       <section aria-labelledby="restricted-feeds">
         <h2 id="restricted-feeds">Live data with restricted access</h2>
         <p>See <a href="#german-feeds" lang="de">Live-Taxidaten für Deutschland</a> for the German operators and their access requirements.</p>
-        <p>The <a href="https://github.com/VilledeMontreal/montreal-taxi-registry#general-public">Montréal Taxi Registry</a> collects live positions and availability. App access goes through servers approved by Montréal’s taxi bureau.</p>
+        <p>The <a href="https://github.com/VilledeMontreal/montreal-taxi-registry#general-public">Montréal Taxi Registry</a> collects live taxi positions and availability. Its <a href="https://www.registretaximontreal.ca/en/documentation-technique/">operator integration guide</a> describes production approval and an API key. A Montréal live feed needs permission from the registry or a participating operator.</p>
       </section>
     </div>
   </main>

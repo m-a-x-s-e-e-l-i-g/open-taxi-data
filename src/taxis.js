@@ -92,13 +92,16 @@ function normalize(document, source, now, motionSecret) {
     if (document?.type !== "FeatureCollection" || !Array.isArray(document.features)) throw new Error("Invalid GeoJSON feed");
     // The snapshot timestamp can be at collection level or on the upstream MultiPoint feature.
     updated = parseStamp(document.observed_at ?? document.features[0]?.properties?.timestamp);
+    const occurrences = new Map();
     for (const feature of document.features) {
       const geometry = feature?.geometry;
       const reported = feature?.properties?.availability ?? source.default_availability;
       const details = { availability: availabilityStates.includes(reported) ? reported : "unknown" };
       if (geometry?.type === "Point") addPoint(points, source, geometry.coordinates, details);
       if (geometry?.type === "MultiPoint" && Array.isArray(geometry.coordinates)) {
-        for (const pair of geometry.coordinates) addPoint(points, source, pair, details);
+        // A publisher count matching the coordinate list gives repeated coordinates taxi-level meaning.
+        const counted = feature.properties?.taxi_count === geometry.coordinates.length;
+        for (const pair of geometry.coordinates) addPoint(points, source, pair, details, counted ? occurrences : undefined);
       }
     }
   }

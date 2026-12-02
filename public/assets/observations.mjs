@@ -18,9 +18,15 @@ export function withCurrentAvailability(feature, now) {
   return { ...feature, properties: { ...properties, availability: "unknown" } };
 }
 
-export function addPoint(points, source, pair, details = {}) {
+export function addPoint(points, source, pair, details = {}, occurrences) {
   if (!Array.isArray(pair) || pair.length !== 2 || !pair.every(Number.isFinite) || !inside(pair, source.bounds)) return;
-  const id = `${source.id}:${pair.join(",")}`;
+  const key = `${source.id}:${pair.join(",")}`;
+  let id = key;
+  if (occurrences) {
+    const occurrence = (occurrences.get(key) ?? 0) + 1;
+    occurrences.set(key, occurrence);
+    if (occurrence > 1) id = `${key}:${occurrence}`;
+  }
   const previous = points.get(id);
   if (previous && (previous.properties.expires_at ?? 0) >= (details.expires_at ?? 0)) return;
   points.set(id, { type: "Feature", id, geometry: { type: "Point", coordinates: pair }, properties: { source: source.id, ...details } });

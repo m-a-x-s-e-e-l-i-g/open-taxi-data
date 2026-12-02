@@ -38,6 +38,9 @@ function pointKey(point) {
 function taxiDetails(point) {
   const { properties, geometry } = point;
   const source = data.sources.find(item => item.id === properties.source);
+  const [lon, lat] = geometry.coordinates;
+  const taxisHere = visiblePoints().filter(item => item.properties.source === properties.source
+    && item.geometry.coordinates[0] === lon && item.geometry.coordinates[1] === lat).length;
   const panel = document.createElement("div");
   panel.className = "taxi-details";
   const title = document.createElement("h3");
@@ -45,6 +48,7 @@ function taxiDetails(point) {
   const fields = document.createElement("dl");
   const observed = properties.observed_at ?? source?.observed_at;
   const rows = [
+    ["Taxis at this position", taxisHere > 1 ? taxisHere.toLocaleString() : null],
     ["Availability", availabilityLabels[properties.availability] ?? availabilityLabels.unknown],
     ["Source", source?.name],
     ["Vehicle", taxiTypes[properties.taxi_type]],
