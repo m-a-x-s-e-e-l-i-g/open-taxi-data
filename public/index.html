@@ -28,30 +28,28 @@
   <main>
     <section class="hero" aria-labelledby="page-title">
       <div class="shell hero-inner">
-        <div class="hero-copy">
+        <div>
           <p class="eyebrow hero-label">Open feed registry</p>
-          <h1 id="page-title">Open<br>Taxi Data</h1>
+          <h1 id="page-title">Open Taxi Data</h1>
+        </div>
+        <div class="hero-copy">
           <p class="hero-intro">Live locations of taxis available for hire.</p>
           <a class="map-link" href="#live-map">View live map</a>
-        </div>
-        <div class="cab-scene">
-          <div class="street-grid" aria-hidden="true"></div>
-          <img class="cab" src="/assets/yellow-cab.webp" width="1400" height="705" alt="" fetchpriority="high">
         </div>
       </div>
     </section>
     <div class="checkerboard" aria-hidden="true"></div>
-    <section class="shell dashboard" id="live-map" aria-labelledby="map-title">
-      <h2 id="map-title">Live taxi map</h2>
-      <div class="layout">
-        <div id="map" aria-label="Live map of available taxis"></div>
-        <aside aria-labelledby="coverage">
-          <p id="status" role="status">Loading taxi availability…</p>
+    <section class="dashboard" id="live-map" aria-labelledby="map-title">
+      <h2 class="shell" id="map-title">Live taxi map</h2>
+      <div id="map" aria-label="Live map of available taxis"></div>
+      <aside class="shell coverage-panel" aria-labelledby="coverage">
+        <p id="status" role="status">Loading taxi availability…</p>
+        <div>
           <h3 id="coverage">Coverage</h3>
           <ul id="sources"></ul>
           <a class="contribute" href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data#contribute-a-feed">Contribute a feed</a>
-        </aside>
-      </div>
+        </div>
+      </aside>
     </section>
   </main>
   <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
