@@ -1,4 +1,5 @@
 [build]
+  command = "npm test"
   publish = "public"
 
 [functions]

@@ -27,6 +27,6 @@ Singapore is live using the Land Transport Authority's [Taxi Availability datase
 
 ## Run and deploy
 
-Install Node.js 22 or later. Run `npm test` and `npm start`, then open `http://localhost:8787`. Set `PORT` to change the listening port. The Netlify deployment uses the same API module with a shared CDN cache. Deploy with `netlify deploy --prod` from a linked Netlify project.
+Install Node.js 22 or later. Run `npm test` and `npm start`, then open `http://localhost:8787`. Set `PORT` to change the listening port. The public deployment runs the tests and rebuilds on pushes to `main`. For your own instance, link a Netlify project and run `netlify deploy --prod`.
 
 The source code is available under the [MIT License](LICENSE).
