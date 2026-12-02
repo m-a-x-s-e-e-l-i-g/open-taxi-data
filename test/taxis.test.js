@@ -49,7 +49,7 @@ test("one unavailable provider leaves other sources visible", async () => {
 
 test("Hong Kong feeds return only current vacant locations and expire each cached point separately", async () => {
   const sources = registry.filter(source => source.region === "HK");
-  assert.deepEqual(sources.map(source => source.id), ["hk-amigo", "hk-big-boss", "hk-joie"]);
+  assert.deepEqual(sources.map(source => source.id), ["hk-amigo", "hk-joie"]);
   const { max_age_seconds: maxAge } = sources[0];
   const stamp = age => new Date((start - age) * 1000).toISOString();
   let now = start, requests = 0;
@@ -70,8 +70,8 @@ test("Hong Kong feeds return only current vacant locations and expire each cache
   const hongKong = request("?bbox=113.81,22.14,114.45,22.58");
   const response = await service(hongKong);
   const snapshot = await response.json();
-  assert.equal(requests, 3);
-  assert.equal(snapshot.features.length, 6);
+  assert.equal(requests, sources.length);
+  assert.equal(snapshot.features.length, sources.length * 2);
   assert.ok(snapshot.sources.every(source => source.status === "fresh"));
   assert.doesNotMatch(JSON.stringify(snapshot), /fleet-internal-id|op_status|veh_id|hk-taxi-fleet/);
   assert.match(response.headers.get("Netlify-CDN-Cache-Control"), /s-maxage=15, durable/);
@@ -79,7 +79,7 @@ test("Hong Kong feeds return only current vacant locations and expire each cache
 
   now += 15;
   const next = await (await service(hongKong)).json();
-  assert.equal(requests, 3);
-  assert.equal(next.features.length, 3);
+  assert.equal(requests, sources.length);
+  assert.equal(next.features.length, sources.length);
   assert.ok(next.features.every(feature => feature.geometry.coordinates[0] === 114.17));
 });

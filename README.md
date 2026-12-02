@@ -17,7 +17,9 @@ Poll about once per minute and remove points when their source expires. A featur
 ## Coverage
 
 - **Singapore** uses the Land Transport Authority's [Taxi Availability dataset](https://data.gov.sg/datasets/d_e25662f1a062dd046453926aa284ba64/view) under the [Singapore Open Data Licence](https://developers.data.gov.sg/open-data-licence).
-- **Hong Kong** covers the [Amigo](https://data.gov.hk/en-data/dataset/amigo-tis_41-taxi-fleet-information-amigo), [Big Boss Taxi](https://data.gov.hk/en-data/dataset/big-boss-taxi-tis_42-taxi-fleet-information-bbt), and [Joie](https://data.gov.hk/en-data/dataset/joie-tis_43-taxi-fleet-information-joie) fleets under the [DATA.GOV.HK terms](https://data.gov.hk/en/terms-and-conditions). Coverage depends on the participating fleets, and only recent vacant locations are included.
+- **Hong Kong** covers [Amigo](https://data.gov.hk/en-data/dataset/amigo-tis_41-taxi-fleet-information-amigo) and [Joie](https://data.gov.hk/en-data/dataset/joie-tis_43-taxi-fleet-information-joie) under the [DATA.GOV.HK terms](https://data.gov.hk/en/terms-and-conditions). Coverage depends on the participating fleets, and only recent vacant locations are included.
+
+The [Big Boss Taxi feed](https://data.gov.hk/en-data/dataset/big-boss-taxi-tis_42-taxi-fleet-information-bbt) uses the same format, but returned HTTP 403 to the production service. It's pending production access.
 
 ## Contribute a feed
 
