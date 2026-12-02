@@ -19,8 +19,9 @@ Poll every 30–60 seconds and remove points when their source or point expiry p
 
 - **Singapore** uses the Land Transport Authority's [Taxi Availability dataset](https://data.gov.sg/datasets/d_e25662f1a062dd046453926aa284ba64/view) under the [Singapore Open Data Licence](https://developers.data.gov.sg/open-data-licence).
 - **Hong Kong** covers [Amigo](https://data.gov.hk/en-data/dataset/amigo-tis_41-taxi-fleet-information-amigo) and [Joie](https://data.gov.hk/en-data/dataset/joie-tis_43-taxi-fleet-information-joie) under the [DATA.GOV.HK terms](https://data.gov.hk/en/terms-and-conditions). Coverage depends on the participating fleets, and only recent vacant locations are included.
+- **Merano, Italy** uses the [Smart Taxi Merano feed](https://databrowser.opendatahub.com/dataset-overview/97a62bcb-334d-4e70-8062-61e2ad16ba50) from Open Data Hub under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Each plotted taxi must have a recent available status and a recent position.
 
-The [Big Boss Taxi feed](https://data.gov.hk/en-data/dataset/big-boss-taxi-tis_42-taxi-fleet-information-bbt) uses the same format, but returned HTTP 403 to the production service. It's pending production access.
+The map also reads [Big Boss Taxi](https://data.gov.hk/en-data/dataset/big-boss-taxi-tis_42-taxi-fleet-information-bbt) directly from its documented public endpoint. It appears on the map only because the endpoint returns HTTP 403 to the hosted API.
 
 ## Contribute a feed
 

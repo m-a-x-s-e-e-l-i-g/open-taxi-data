@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createApi, readRegistry } from "../src/taxis.js";
 import { motionStarts } from "../public/assets/taxi-motion.mjs";
+import { bigBossSnapshot } from "../public/assets/big-boss-feed.mjs";
 
 const start = 1_800_000_000;
 const registry = await readRegistry();
@@ -117,4 +118,53 @@ test("fleet details and short-lived motion tokens connect only consecutive obser
   const later = await load();
   assert.notEqual(later.properties.motion_id, next.properties.motion_id);
   assert.equal(motionStarts([next], [later]).size, 0);
+});
+
+test("Merano requires both a recent free state and a recent matching position", async () => {
+  const merano = registry.find(source => source.id === "it-smart-taxi-merano");
+  const iso = seconds => new Date(seconds * 1000).toISOString();
+  const report = (scode, tname, mvalue, secondsAgo = 10) => ({
+    scode, tname, mvalue, sactive: true, sorigin: "smart-taxi-merano",
+    mvalidtime: iso(start - secondsAgo + 3600), mtransactiontime: iso(start - secondsAgo)
+  });
+  const coords = { lat: "46,673512", lon: "11,149236" };
+  const service = createApi([merano], { clock: () => start, fetchImpl: async () => Response.json({ data: [
+    report("hidden-free-id", "state", "FREE"),
+    report("hidden-free-id", "position", coords, 30),
+    report("hidden-occupied-id", "state", "OCCUPIED"),
+    report("hidden-occupied-id", "position", { ...coords, lon: "11,151" }),
+    report("hidden-old-id", "state", "AVAILABLE"),
+    report("hidden-old-id", "position", { ...coords, lon: "11,152" }, 200),
+    report("hidden-future-id", "state", "FREE"),
+    report("hidden-future-id", "position", { ...coords, lon: "11,153" }, -60),
+    report("hidden-wrong-origin-id", "state", "FREE"),
+    { ...report("hidden-wrong-origin-id", "position", coords), sorigin: "different-origin" }
+  ] }) });
+  const data = await (await service(request("?bbox=10.98,46.54,11.32,46.81"))).json();
+  assert.equal(data.sources[0].status, "fresh");
+  assert.equal(data.features.length, 1);
+  assert.deepEqual(data.features[0].geometry.coordinates, [11.149236, 46.673512]);
+  assert.equal(data.features[0].properties.observed_at, start - 30);
+  assert.doesNotMatch(JSON.stringify(data), /hidden-\w+-id|scode/);
+});
+
+test("the browser-only Big Boss feed keeps valid vacant snapshots free of fleet IDs", () => {
+  const taxi = (op_status, age, long, lat) => ({
+    op_status, time_stamp: new Date((start - age) * 1000).toISOString(), long, lat,
+    veh_id: "hidden-browser-id", taxi_type: "P", passenger_cap: 4
+  });
+  const { source, features } = bigBossSnapshot({ taxis: [
+    taxi("V", 15, 114.17, 22.31),
+    taxi("V", 20, 114.17, 22.31),
+    taxi("V", 190, 114.18, 22.31),
+    taxi("V", 25, 0, 0),
+    taxi("O", 10, 114.18, 22.31)
+  ] }, start);
+  assert.equal(source.id, "hk-big-boss");
+  assert.equal(features.length, 1);
+  assert.equal(features[0].properties.observed_at, start - 15);
+  assert.equal(features[0].properties.taxi_type, "P");
+  assert.equal(features[0].properties.passenger_capacity, 4);
+  assert.doesNotMatch(JSON.stringify(features), /hidden-browser-id|veh_id|motion_id/);
+  assert.equal(registry.some(item => item.id === "hk-big-boss"), false);
 });

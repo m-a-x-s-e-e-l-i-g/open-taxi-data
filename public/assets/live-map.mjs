@@ -1,3 +1,4 @@
+import { refreshBigBoss } from "./big-boss-feed.mjs";
 import { motionStarts } from "./taxi-motion.mjs";
 
 const collection = features => ({
@@ -11,7 +12,7 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const list = document.querySelector("#sources");
 const status = document.querySelector("#status");
 const inspect = document.querySelector("#inspect-taxi");
-let data = empty, map, popup, selection, frame, refreshTimer, expiryTimer;
+let data = empty, apiData = empty, map, popup, selection, frame, refreshTimer, expiryTimer;
 let positioned = false, refreshing = false, failed = false;
 
 function zoomTo([west, south, east, north]) {
@@ -219,13 +220,25 @@ async function refresh() {
   clearTimeout(refreshTimer);
   refreshing = true;
   try {
-    const response = await fetch("/v1/taxis", { signal: AbortSignal.timeout(12000) });
-    if (!response.ok) throw new Error("Taxi feed unavailable");
     const previous = data.features;
-    const feed = await response.json();
-    if (!Array.isArray(feed.features) || !Array.isArray(feed.sources)) throw new Error("Invalid taxi feed");
-    data = feed;
-    failed = false;
+    const [api, direct] = await Promise.allSettled([
+      fetch("/v1/taxis", { signal: AbortSignal.timeout(12000) }).then(async response => {
+        if (!response.ok) throw new Error("Taxi feed unavailable");
+        const feed = await response.json();
+        if (!Array.isArray(feed.features) || !Array.isArray(feed.sources)) throw new Error("Invalid taxi feed");
+        return feed;
+      }),
+      refreshBigBoss()
+    ]);
+    if (api.status === "fulfilled") apiData = api.value;
+    const apiSources = api.status === "fulfilled" ? apiData.sources
+      : apiData.sources.map(source => source.status === "fresh" ? { ...source, status: "stale" } : source);
+    const browserFeed = direct.status === "fulfilled" ? direct.value : null;
+    data = browserFeed ? {
+      sources: [...apiSources, browserFeed.source],
+      features: [...apiData.features, ...browserFeed.features]
+    } : { sources: apiSources, features: [...apiData.features] };
+    failed = api.status === "rejected" && browserFeed?.source.status !== "fresh";
     expirePoints(previous);
     if (!positioned && data.features.length) {
       const bounds = data.sources.filter(source => source.expires_at > Date.now() / 1000).map(source => source.bounds);
