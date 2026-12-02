@@ -32,6 +32,14 @@ See the [coverage dashboard](https://opentaxidata.org/#coverage) for current fee
 3. Use a GeoJSON `FeatureCollection` containing `Point` or `MultiPoint` geometries for vehicles currently available for hire. Supply `observed_at` at collection level as Unix seconds or an ISO 8601 timestamp with timezone. The importer also accepts the timestamp on Singapore's MultiPoint feature and the [Hong Kong fleet format](feeds/hk.json), which uses `op_status: "V"` and per-vehicle timestamps. Describe other formats in a GitHub issue with a publisher-provided sample.
 4. Open a pull request. Include an example of a recent response with any personal fields removed. Keep access credentials, driver IDs, license plates, and passenger data out of submissions.
 
+Check a candidate from the repository root after adding its local registry entry.
+
+```sh
+npm run check:feeds -- sg-lta
+```
+
+Replace `sg-lta` with your feed ID. The checker uses the API’s parser, freshness rules, and geographic bounds and prints the status, observation time, accepted point count, and any issue. A fresh feed can report zero available taxis. Omit the IDs to check all API feeds. The command exits with an error when a checked feed fails to report fresh data. Confirm reuse permission with the publisher.
+
 ## Run and deploy
 
 Install Node.js 22 or later. Run `npm test` and `npm start`, then open `http://localhost:8787`. Set `PORT` to change the listening port. The public deployment runs the tests and rebuilds on pushes to `main`. For your own instance, link a Netlify project and run `netlify deploy --prod`.

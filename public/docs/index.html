@@ -214,6 +214,22 @@ loadTaxis().then(console.log).catch(console.error);</code></pre>
         </dl>
         <p><a href="https://www.taximaster.ru/contacts/">Contact TaxiMaster</a> · <a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data/issues/new?title=Russia%20live%20taxi%20feed&amp;body=Operator%20and%20service%20area%0A%0AFeed%20URL%20or%20documentation%0A%0AHow%20available%20taxis%20are%20identified%0A%0AGPS%20timestamp%20and%20update%20interval%0A%0ALicence%20or%20permission%20for%20public%20map%20and%20API">Submit a Russia feed</a></p>
       </section>
+      <section aria-labelledby="dc-feeds">
+        <h2 id="dc-feeds">Washington, D.C.</h2>
+        <p>DFHV announced <a href="https://dfhv.dc.gov/release/dc-launches-technology-provide-real-time-transportation-information">Where Are the Taxis</a> as a real-time availability API for registered developers. The current <a href="https://dfhv-api-documentation.terraiq.io/api-details#api=dfhv-api-prod">DFHV production reference</a> documents submissions of taxi locations and availability, plus trip reads. We found no published operation for reading available vehicle locations in that reference. A pilot needs DFHV to confirm access and public reuse.</p>
+        <p><a href="mailto:dfhv.datahubsupport@dc.gov?subject=Washington%2C%20D.C.%20public%20taxi%20availability&amp;body=Hello%20DFHV%20data%20team%2C%0A%0AOpen%20Taxi%20Data%20(https%3A%2F%2Fopentaxidata.org)%20publishes%20a%20public%20map%20and%20GeoJSON%20API%20of%20taxis%20available%20for%20hire.%20Is%20the%20Where%20Are%20the%20Taxis%20availability%20API%20still%20available%20to%20external%20developers%2C%20or%20is%20there%20a%20current%20option%20for%20a%20small%20pilot%20with%20licensed%20D.C.%20taxis%3F%0A%0AWe%20would%20use%20only%20recent%20GPS%20positions%20and%20observation%20timestamps%20for%20vehicles%20that%20can%20accept%20a%20new%20ride.%20We%20do%20not%20need%20vehicle%20or%20driver%20IDs%2C%20bookings%2C%20passengers%20or%20trip%20history.%20Could%20you%20share%20a%20sample%20and%20confirm%20whether%20the%20locations%20may%20be%20published%20on%20a%20public%20map%20and%20redistributed%20through%20an%20API%3F%0A%0AThank%20you">Draft an availability request to DFHV</a></p>
+      </section>
+      <section aria-labelledby="taiwan-feeds">
+        <h2 id="taiwan-feeds">Taiwan</h2>
+        <p><a href="https://www.taiwantaxi.com.tw/Article?fid=4&amp;sid=10600&amp;tid=10601">Taiwan Taxi offers real-time GPS data</a>. Its <a href="https://www.taiwantaxi.com.tw/Article?fid=5&amp;sid=62&amp;tid=1222">dispatch system tracks whether taxis are vacant or occupied</a>. A Taipei pilot would need a public export of taxis ready to accept rides and permission for map display and API redistribution.</p>
+        <p><a href="https://events.taiwantaxi.com.tw/collab-38916">Taiwan Taxi partnership enquiries</a></p>
+      </section>
+      <section aria-labelledby="publish-a-feed">
+        <h2 id="publish-a-feed">Publish a live feed</h2>
+        <p>Provide a public HTTPS GeoJSON feed with current positions of available taxis, an observation timestamp and clear reuse terms. Share the service area, refresh interval, attribution and documentation. Omit driver, vehicle and trip identifiers from the export.</p>
+        <p>After adding your local registry entry, run <code>npm run check:feeds -- YOUR_FEED_ID</code> from the repository. It reports whether the API can read the feed and how many current positions pass its checks.</p>
+        <p><a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data/issues/new?title=Propose%20a%20live%20taxi%20feed&amp;body=Publisher%20and%20service%20area%0A%0AFeed%20URL%20or%20documentation%0A%0AHow%20the%20feed%20identifies%20available%20taxis%0A%0AGPS%20timestamp%20and%20update%20interval%0A%0ALicence%20or%20permission%20for%20public%20map%20and%20API">Suggest a feed</a> · <a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data#contribute-a-feed">Registry and feed instructions</a></p>
+      </section>
       <section aria-labelledby="restricted-feeds">
         <h2 id="restricted-feeds">Live data with restricted access</h2>
         <p>See <a href="#german-feeds" lang="de">Live-Taxidaten für Deutschland</a> for the German operators and their access requirements.</p>
