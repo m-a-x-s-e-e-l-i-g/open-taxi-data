@@ -124,6 +124,19 @@ loadTaxis().then(console.log).catch(console.error);</code></pre>
         <p>Een koppeling heeft een HTTPS-feed nodig met tijdstempels, locaties van beschikbare voertuigen en het dekkingsgebied. GeoJSON wordt direct ondersteund. Voeg de licentie of toestemming voor openbare herpublicatie toe. Laat kentekens, chauffeurgegevens en ritgegevens weg.</p>
         <p><a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data/issues/new?title=Nederlandse%20taxibron&amp;body=Bronhouder%3A%0AGemeente%20of%20regio%3A%0AFeed%20of%20documentatie%3A%0AVerversingsinterval%3A%0ALicentie%20of%20toestemming%3A">Meld een Nederlandse bron op GitHub</a> · <a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data#contribute-a-feed">Technische specificatie</a></p>
       </section>
+      <section aria-labelledby="malta-feeds">
+        <h2 id="malta-feeds">Malta and Gozo</h2>
+        <dl>
+          <dt>eCabs · Access needed</dt>
+          <dd>The <a href="https://ecabstech.com/devdocs/ecabstech-developers.html">tenant API</a> requires a key and can filter vehicle locations by <code>IDLE</code>. Its <a href="https://ecabstech.com/devdocs/api-static.html">documented response</a> includes plates and booking fields, and the sample has no GPS timestamp. A pilot needs eCabs to confirm which cars can accept a new ride, provide position timestamps and approve republication.</dd>
+          <dt>Malta Taxi Licensed Association · Booked-ride tracking</dt>
+          <dd>The association advertises real-time tracking for your booked taxi. We found no published availability feed. <a href="https://www.maltataxi.mt/download">Malta Taxi app</a></dd>
+          <dt>Transport Malta · Stands and regulator monitoring</dt>
+          <dd>The public <a href="https://geoservices.transport.gov.mt/egis">eGIS map</a> lists taxi stands. Transport Malta describes live GPS and trip status for white taxis in its <a href="https://www.transport.gov.mt/news/new-taxi-meter-system-4367">meter monitoring system</a>. We found no public vacancy feed in the <a href="https://portal.data.gov.mt/en_GB/dataset/?theme=transport">Malta Data Portal’s transport catalogue</a>.</dd>
+        </dl>
+        <p>For a pilot, a fleet can publish a GeoJSON snapshot containing only currently available vehicles, with an <code>observed_at</code> timestamp, service area and a licence allowing display on the map and redistribution through the API. Omit plates, driver details, booking IDs and trip data. A fleet operating on either island can start with its own service area.</p>
+        <p><a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data/issues/new?title=Malta%20or%20Gozo%20live%20taxi%20feed&amp;body=Publisher%3A%0AService%20area%3A%0APublic%20feed%20or%20documentation%3A%0AHow%20availability%20is%20defined%3A%0AGPS%20timestamp%20and%20update%20interval%3A%0AReuse%20licence%20or%20permission%3A">Submit a Malta or Gozo feed</a> · <a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data#contribute-a-feed">Feed specification</a></p>
+      </section>
       <section aria-labelledby="restricted-feeds">
         <h2 id="restricted-feeds">Live data with restricted access</h2>
         <p>Germany’s Mobilithek lists real-time vehicle availability from <a href="https://mobilithek.info/offers/598862865316597760">Taxi-Zentrale Trier</a> and <a href="https://mobilithek.info/offers/593420086297911296">Taxi Twiehaus</a>. Both require a subscription and explicit approval from the publisher. Public map coverage would also need permission to redistribute the data.</p>
