@@ -23,6 +23,8 @@ Poll every 30–60 seconds and remove points when their source or point expiry p
 
 The map also reads [Big Boss Taxi](https://data.gov.hk/en-data/dataset/big-boss-taxi-tis_42-taxi-fleet-information-bbt) directly from its documented public endpoint. It appears on the map only because the endpoint returns HTTP 403 to the hosted API.
 
+See the [coverage dashboard](https://opentaxidata.org/#coverage) for current feed health and gaps, the [Uber, Bolt and Lime findings](https://opentaxidata.org/docs/#provider-feeds), and the [Dutch fleet submission guide](https://opentaxidata.org/docs/#dutch-feeds).
+
 ## Contribute a feed
 
 1. Add your source to the appropriate ISO 3166 region JSON file in `feeds/`. Use [Singapore's entry](feeds/sg.json) as the template.

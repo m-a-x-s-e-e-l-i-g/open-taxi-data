@@ -106,6 +106,29 @@ loadTaxis().then(console.log).catch(console.error);</code></pre>
         <p>The API covers <a href="https://data.gov.sg/datasets/d_e25662f1a062dd046453926aa284ba64/view">Singapore LTA</a>, the <a href="https://data.gov.hk/en-data/dataset/amigo-tis_41-taxi-fleet-information-amigo">Amigo</a> and <a href="https://data.gov.hk/en-data/dataset/joie-tis_43-taxi-fleet-information-joie">Joie</a> fleets in Hong Kong, and <a href="https://databrowser.opendatahub.com/dataset-overview/97a62bcb-334d-4e70-8062-61e2ad16ba50">Smart Taxi Merano</a> in Italy.</p>
         <p><a href="https://data.gov.hk/en-data/dataset/big-boss-taxi-tis_42-taxi-fleet-information-bbt">Big Boss Taxi</a> appears on the map through a direct browser request to the operator. See the <a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data#contribute-a-feed">feed submission guide</a> to add coverage.</p>
       </section>
+      <section aria-labelledby="provider-feeds">
+        <h2 id="provider-feeds">Uber, Bolt and Lime</h2>
+        <dl>
+          <dt>Uber · Pickup estimates</dt>
+          <dd>The public developer documentation covers pickup times, fares and ride options. We found no public feed of individual available cars. <a href="https://developer.uber.com/docs/guest-rides/guest-ride-api-build-guide/pulling-product-estimates">Uber developer docs</a></dd>
+          <dt>Bolt · Fleet access</dt>
+          <dd>Bolt’s fleet API includes live driver locations and operational status for authenticated fleets. A public integration would need permission to republish available vehicle locations. <a href="https://developer.bolt.eu/fleet-integration">Bolt Fleet API</a></dd>
+          <dt>Lime · Shared bikes and scooters</dt>
+          <dd>Lime’s GBFS feed provides bike and scooter locations and availability. <a href="https://www.li.me/en-gb/about/partners/transit-portal/">Lime transit partner docs</a></dd>
+        </dl>
+      </section>
+      <section aria-labelledby="dutch-feeds" lang="nl">
+        <h2 id="dutch-feeds">Nederlandse taxibron aanmelden</h2>
+        <p>We zoeken een openbare feed met actuele locaties van beschikbare taxi’s, bijvoorbeeld van een lokale centrale. In het <a href="https://ntm.ndw.nu/publicaties?search=taxi">Register Mobiliteitsdata</a> hebben we geen passende feed gevonden. Amsterdam publiceert <a href="https://maps.amsterdam.nl/taxi/">taxistandplaatsen</a>. De <a href="https://www.ilent.nl/onderwerpen/taxi/arbeids--en-rusttijden-registreren-taxi/centrale-database-taxivervoer-cdt">Centrale Database Taxivervoer</a> is voor toezicht door de ILT.</p>
+        <p>Een pilot kan beginnen met één centrale, bijvoorbeeld <a href="https://www.tcataxi.nl/en/tca-app/">TCA</a> of <a href="https://www.staxi.nl/contact/">Staxi</a> in Amsterdam, of <a href="https://rtcnv.nl/customer-service/">RTC</a> in Rotterdam.</p>
+        <p>Een koppeling heeft een HTTPS-feed nodig met tijdstempels, locaties van beschikbare voertuigen en het dekkingsgebied. GeoJSON wordt direct ondersteund. Voeg de licentie of toestemming voor openbare herpublicatie toe. Laat kentekens, chauffeurgegevens en ritgegevens weg.</p>
+        <p><a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data/issues/new?title=Nederlandse%20taxibron&amp;body=Bronhouder%3A%0AGemeente%20of%20regio%3A%0AFeed%20of%20documentatie%3A%0AVerversingsinterval%3A%0ALicentie%20of%20toestemming%3A">Meld een Nederlandse bron op GitHub</a> · <a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data#contribute-a-feed">Technische specificatie</a></p>
+      </section>
+      <section aria-labelledby="restricted-feeds">
+        <h2 id="restricted-feeds">Live data with restricted access</h2>
+        <p>Germany’s Mobilithek lists real-time vehicle availability from <a href="https://mobilithek.info/offers/598862865316597760">Taxi-Zentrale Trier</a> and <a href="https://mobilithek.info/offers/593420086297911296">Taxi Twiehaus</a>. Both require a subscription and explicit approval from the publisher. Public map coverage would also need permission to redistribute the data.</p>
+        <p>The <a href="https://github.com/VilledeMontreal/montreal-taxi-registry#general-public">Montréal Taxi Registry</a> collects live positions and availability. App access goes through servers approved by Montréal’s taxi bureau.</p>
+      </section>
     </div>
   </main>
 </body>
