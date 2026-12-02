@@ -3,6 +3,7 @@ import test from "node:test";
 import { createApi, readRegistry } from "../src/taxis.js";
 import { motionStarts } from "../public/assets/taxi-motion.mjs";
 import { bigBossSnapshot } from "../public/assets/big-boss-feed.mjs";
+import { coverageStatus } from "../public/assets/coverage.mjs";
 
 const start = 1_800_000_000;
 const registry = await readRegistry();
@@ -30,10 +31,14 @@ test("scopes requests to coverage and refreshes one deduplicated snapshot for ov
   assert.doesNotMatch(JSON.stringify(snapshot), /driver-id/);
   assert.match(whole.headers.get("Netlify-CDN-Cache-Control"), /s-maxage=60, durable/);
   now += 61;
-  assert.equal((await (await service(request())).json()).sources[0].status, "stale");
+  const delayed = (await (await service(request())).json()).sources[0];
+  assert.equal(delayed.status, "stale");
+  assert.equal(delayed.issue, "rate-limited");
+  assert.equal(coverageStatus(delayed, 2, now).label, "Delayed");
   now += 60;
   const expired = await (await service(request())).json();
   assert.equal(expired.sources[0].status, "unavailable");
+  assert.equal(coverageStatus(delayed, 0, now).label, "Offline");
   assert.equal(expired.features.length, 0);
   assert.equal(requests, 2);
 });
@@ -47,6 +52,31 @@ test("one unavailable provider leaves other sources visible", async () => {
   assert.deepEqual(snapshot.sources.map(source => source.status), ["unavailable", "fresh"]);
   assert.equal(snapshot.features.length, 1);
   assert.deepEqual(snapshot.features[0].properties, { source: "test-source" });
+});
+
+test("coverage distinguishes healthy empty, expired, unreadable and denied feeds", async () => {
+  let now = start;
+  let upstream = () => Response.json({ type: "FeatureCollection", observed_at: now, features: [] });
+  const service = createApi([singapore], { clock: () => now, fetchImpl: async () => upstream() });
+  const load = async () => (await (await service(request())).json()).sources[0];
+  const live = await load();
+  assert.equal(live.status, "fresh");
+  assert.equal(live.issue, undefined);
+  assert.match(coverageStatus(live, 0, now).detail, /^0 available/);
+  assert.equal(coverageStatus(live, 0, now).label, "Live");
+
+  for (const [response, issue] of [
+    [() => Response.json({ type: "FeatureCollection", observed_at: start, features: [] }), "no-recent-data"],
+    [() => new Response("broken JSON"), "invalid-data"],
+    [() => new Response(null, { status: 403 }), "access-denied"]
+  ]) {
+    upstream = response;
+    now += 180;
+    const source = await load();
+    assert.equal(source.issue, issue);
+    assert.equal(source.observed_at, start);
+    assert.equal(coverageStatus(source, 0, now).label, "Offline");
+  }
 });
 
 test("Hong Kong feeds return only current vacant locations and expire each cached point separately", async () => {
@@ -167,4 +197,5 @@ test("the browser-only Big Boss feed keeps valid vacant snapshots free of fleet 
   assert.equal(features[0].properties.passenger_capacity, 4);
   assert.doesNotMatch(JSON.stringify(features), /hidden-browser-id|veh_id|motion_id/);
   assert.equal(registry.some(item => item.id === "hk-big-boss"), false);
+  assert.equal(bigBossSnapshot({ taxis: [taxi("V", 190, 114.18, 22.31)] }, start), null);
 });

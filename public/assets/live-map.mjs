@@ -1,4 +1,5 @@
 import { refreshBigBoss } from "./big-boss-feed.mjs";
+import { coverageStatus } from "./coverage.mjs";
 import { motionStarts } from "./taxi-motion.mjs";
 
 const collection = features => ({
@@ -11,9 +12,12 @@ const taxiTypes = { O: "Ordinary taxi", P: "Premium taxi", W: "Wheelchair-access
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const list = document.querySelector("#sources");
 const status = document.querySelector("#status");
+const sourceRow = document.querySelector("#source-row");
+const summary = document.querySelector("#feed-summary");
+const coverageNotice = document.querySelector("#coverage-notice");
 const inspect = document.querySelector("#inspect-taxi");
 let data = empty, apiData = empty, map, popup, selection, frame, refreshTimer, expiryTimer;
-let positioned = false, refreshing = false, failed = false;
+let positioned = false, refreshing = false, apiUnavailable = false;
 
 function zoomTo([west, south, east, north]) {
   map?.fitBounds([[west, south], [east, north]], { padding: 35, maxZoom: 14, duration: 0 });
@@ -29,7 +33,7 @@ function taxiDetails(point) {
   const panel = document.createElement("div");
   panel.className = "taxi-details";
   const title = document.createElement("h3");
-  title.textContent = failed || source?.status === "stale" ? "Last reported available" : "Available taxi";
+  title.textContent = source?.status === "stale" ? "Last reported available" : "Available taxi";
   const fields = document.createElement("dl");
   const observed = properties.observed_at ?? source?.observed_at;
   const rows = [
@@ -155,44 +159,62 @@ function drawPoints(previous = []) {
   animate(started);
 }
 
-function renderCoverage() {
-  const message = data.features.length ? `${data.features.length.toLocaleString()} ${failed ? "last reported available" : "available taxis"}`
-    : failed ? "Taxi availability is temporarily unavailable."
-    : data.sources.some(source => source.expires_at > Date.now() / 1000) ? "No available taxis reported."
-    : "Live feeds are temporarily unavailable.";
-  if (status.textContent !== message) {
-    if (data.features.length) {
-      const readout = document.createElement("span");
-      readout.className = "meter-value";
-      readout.textContent = data.features.length.toLocaleString();
-      status.replaceChildren(readout, failed ? " last reported available" : " available taxis");
-    } else status.textContent = message;
-  }
+function renderCoverage(now) {
+  const counts = new Map();
+  for (const { properties: { source } } of data.features) counts.set(source, (counts.get(source) ?? 0) + 1);
+  const healthCounts = { live: 0, delayed: 0, offline: 0 };
+  let delayedPoints = 0;
   for (const row of [...list.children]) {
     if (!data.sources.some(item => item.id === row.dataset.source)) row.remove();
   }
   for (const source of data.sources) {
+    const count = counts.get(source.id) ?? 0;
+    const { state, label, detail } = coverageStatus(source, count, now);
+    healthCounts[state]++;
+    if (state === "delayed") delayedPoints += count;
     let row = [...list.children].find(item => item.dataset.source === source.id);
     if (!row) {
-      row = document.createElement("li");
+      row = sourceRow.content.firstElementChild.cloneNode(true);
       row.dataset.source = source.id;
-      const button = document.createElement("button");
+      const button = row.querySelector("button");
       button.textContent = source.name;
       button.addEventListener("click", () => {
         popup?.remove();
         zoomTo(source.bounds);
       });
-      const credit = document.createElement("small");
-      const license = document.createElement("a");
+      const docs = row.querySelector(".source-docs");
+      docs.href = source.documentation;
+      docs.setAttribute("aria-label", `Provider docs for ${source.name}`);
+      const license = row.querySelector(".source-license");
       license.href = source.license_url;
       license.textContent = source.attribution;
-      credit.append(license);
-      row.append(button, document.createElement("small"), credit);
       list.append(row);
     }
-    const isCurrent = source.expires_at > Date.now() / 1000;
-    row.children[1].textContent = !isCurrent ? "Feed temporarily unavailable"
-      : `${failed || source.status === "stale" ? "Last report" : "Updated"} ${new Date(source.observed_at * 1000).toLocaleTimeString()}`;
+    const indicator = row.querySelector(".feed-state");
+    if (indicator.dataset.state !== state) {
+      indicator.dataset.state = state;
+      indicator.textContent = label;
+    }
+    const description = row.querySelector(".coverage-detail");
+    if (description.textContent !== detail) description.textContent = detail;
+  }
+  const feedSummary = data.sources.length ? Object.entries(healthCounts).map(([state, count]) => `${count} ${state}`).join(" · ") : "";
+  if (summary.textContent !== feedSummary) summary.textContent = feedSummary;
+  coverageNotice.hidden = !apiUnavailable;
+
+  const total = data.features.length;
+  const taxiLabel = total === 1 ? "taxi" : "taxis";
+  const meterLabel = delayedPoints === 0 ? `available ${taxiLabel}`
+    : delayedPoints === total ? `${taxiLabel} last reported available` : `${taxiLabel} reported available`;
+  const message = total ? `${total.toLocaleString()} ${meterLabel}`
+    : healthCounts.live ? "No available taxis reported." : "Live availability is temporarily unavailable.";
+  if (status.textContent !== message) {
+    if (total) {
+      const readout = document.createElement("span");
+      readout.className = "meter-value";
+      readout.textContent = total.toLocaleString();
+      status.replaceChildren(readout, ` ${meterLabel}`);
+    } else status.textContent = message;
   }
 }
 
@@ -211,7 +233,7 @@ function expirePoints(previous = []) {
     return true;
   });
   drawPoints(previous);
-  renderCoverage();
+  renderCoverage(now);
   if (Number.isFinite(nextExpiry)) expiryTimer = setTimeout(expirePoints, Math.max(1000, (nextExpiry - now) * 1000));
 }
 
@@ -231,14 +253,15 @@ async function refresh() {
       refreshBigBoss()
     ]);
     if (api.status === "fulfilled") apiData = api.value;
-    const apiSources = api.status === "fulfilled" ? apiData.sources
-      : apiData.sources.map(source => source.status === "fresh" ? { ...source, status: "stale" } : source);
+    apiUnavailable = api.status === "rejected";
+    const apiSources = apiUnavailable ? apiData.sources.map(source => ({
+      ...source, status: source.status === "unavailable" ? "unavailable" : "stale", issue: "api-unreachable"
+    })) : apiData.sources;
     const browserFeed = direct.status === "fulfilled" ? direct.value : null;
     data = browserFeed ? {
       sources: [...apiSources, browserFeed.source],
       features: [...apiData.features, ...browserFeed.features]
     } : { sources: apiSources, features: [...apiData.features] };
-    failed = api.status === "rejected" && browserFeed?.source.status !== "fresh";
     expirePoints(previous);
     if (!positioned && data.features.length) {
       const bounds = data.sources.filter(source => source.expires_at > Date.now() / 1000).map(source => source.bounds);
@@ -248,9 +271,6 @@ async function refresh() {
       ]);
       positioned = true;
     }
-  } catch {
-    failed = true;
-    expirePoints();
   } finally {
     refreshing = false;
     if (!document.hidden) refreshTimer = setTimeout(refresh, 30000);

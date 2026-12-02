@@ -92,12 +92,12 @@ function normalize(document, source, now, motionSecret) {
       }
     }
   }
-  if (!isCurrent(updated, now, maxAge)) throw new Error("Missing or expired taxi snapshot timestamp");
+  if (!isCurrent(updated, now, maxAge)) return null;
   return { updated, expires: updated + maxAge, points: [...points.values()] };
 }
 
 async function readJson(response) {
-  if (!response.ok || !response.body) throw new Error(`Upstream responded ${response.status}`);
+  if (!response.body) throw new Error("Missing response body");
   const chunks = [];
   let length = 0;
   for await (const chunk of response.body) {
@@ -117,19 +117,23 @@ export function createApi(sources, { fetchImpl = fetch, clock = () => Date.now()
     if (previous?.retryAt > clock()) return previous;
     if (inFlight.has(source.id)) return inFlight.get(source.id);
     const refresh = (async () => {
-      let next;
+      let next, issue = "request-failed";
       try {
         const upstream = await fetchImpl(source.url, { redirect: "error", signal: AbortSignal.timeout(8000), headers: { Accept: "application/json", "User-Agent": "OpenTaxiData/0.1" } });
-        if ([429, 503].includes(upstream.status)) {
-          const value = upstream.headers.get("Retry-After");
+        if (!upstream.ok) {
+          if ([401, 403].includes(upstream.status)) issue = "access-denied";
+          if (upstream.status === 429) issue = "rate-limited";
+          const value = [429, 503].includes(upstream.status) ? upstream.headers.get("Retry-After") : null;
           const retryAt = /^\d+$/.test(value ?? "") ? clock() + Number(value) : Date.parse(value ?? "") / 1000;
-          next = { ...previous, error: true, retryAt: Math.max(clock() + source.interval_seconds, retryAt || 0) };
-          await upstream.body?.cancel();
+          next = { ...previous, issue, retryAt: Math.max(clock() + source.interval_seconds, retryAt || 0) };
+          await upstream.body?.cancel().catch(() => {});
         } else {
-          next = { ...normalize(await readJson(upstream), source, clock(), motionSecret), retryAt: clock() + source.interval_seconds };
+          issue = "invalid-data";
+          const normalized = normalize(await readJson(upstream), source, clock(), motionSecret);
+          next = { ...(normalized ?? { ...previous, issue: "no-recent-data" }), retryAt: clock() + source.interval_seconds };
         }
       } catch {
-        next = { ...previous, error: true, retryAt: clock() + source.interval_seconds };
+        next = { ...previous, issue, retryAt: clock() + source.interval_seconds };
       }
       snapshots.set(source.id, next);
       return next;
@@ -163,7 +167,7 @@ export function createApi(sources, { fetchImpl = fetch, clock = () => Date.now()
           firstPointExpiry = Math.min(firstPointExpiry, pointExpiry);
         }
       }
-      return { ...source, status: recent ? data.error ? "stale" : "fresh" : "unavailable",
+      return { ...source, status: recent ? data.issue ? "stale" : "fresh" : "unavailable", issue: data.issue,
         observed_at: data.updated ?? null, expires_at: data.expires ?? null };
     });
     const body = JSON.stringify({ type: "FeatureCollection", features, sources: coverage });

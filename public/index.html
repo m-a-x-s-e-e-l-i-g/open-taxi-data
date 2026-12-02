@@ -20,6 +20,7 @@
         <span>Open Taxi Data</span>
       </a>
       <nav aria-label="Project links">
+        <a href="#coverage">Coverage</a>
         <a href="/docs/">API docs</a>
         <a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data">GitHub</a>
       </nav>
@@ -50,14 +51,48 @@
       <div id="map" aria-label="Live map of available taxis"></div>
       <aside class="shell coverage-panel" aria-labelledby="coverage">
         <p id="status" role="status">Loading taxi availability…</p>
-        <div>
-          <h3 id="coverage">Coverage</h3>
-          <ul id="sources"></ul>
-          <a class="contribute" href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data#contribute-a-feed">Contribute a feed</a>
+        <div class="coverage-feeds">
+          <div class="coverage-heading">
+            <h3 id="coverage">Coverage</h3>
+            <p id="feed-summary"></p>
+          </div>
+          <p id="coverage-notice" role="status" hidden>Open Taxi Data’s API is unreachable. API feed status may be out of date.</p>
+          <ul id="sources" class="coverage-list"></ul>
+          <a class="contribute" href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data/issues/new?title=Feed%20problem">Report a feed problem</a>
         </div>
+        <section class="coverage-gaps" aria-labelledby="coverage-gaps">
+          <h3 id="coverage-gaps">Help expand coverage</h3>
+          <ul class="coverage-list">
+            <li>
+              <div class="coverage-line">
+                <a href="https://le.taxi/">France · le.taxi</a>
+                <span class="feed-state" data-state="gap">Needs a feed</span>
+              </div>
+              <p class="coverage-detail">The national service is suspended. A live feed from a local fleet or dispatch provider would help.</p>
+            </li>
+            <li>
+              <div class="coverage-line">
+                <a href="https://opendata.transport.nsw.gov.au/data/dataset/taxi-rank-api">Australia · New South Wales</a>
+                <span class="feed-state" data-state="gap">Needs a feed</span>
+              </div>
+              <p class="coverage-detail">The published feed reports occupancy at selected ranks. Coverage needs a feed with individual available taxi locations.</p>
+            </li>
+          </ul>
+          <a class="contribute" href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data#contribute-a-feed">Contribute a live feed</a>
+        </section>
       </aside>
     </section>
   </main>
+  <template id="source-row">
+    <li>
+      <div class="coverage-line">
+        <button type="button"></button>
+        <span class="feed-state"></span>
+      </div>
+      <p class="coverage-detail"></p>
+      <small class="coverage-credit"><a class="source-docs">Provider docs</a><a class="source-license"></a></small>
+    </li>
+  </template>
   <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
   <script type="module" src="/assets/live-map.mjs"></script>
 </body>
