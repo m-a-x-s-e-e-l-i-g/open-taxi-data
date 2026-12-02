@@ -115,8 +115,28 @@ loadTaxis().then(console.log).catch(console.error);</code></pre>
         </ul>
         <p>A source may include an <code>issue</code> when its latest check fails. Values include <code>access-denied</code>, <code>rate-limited</code>, <code>request-failed</code>, <code>invalid-data</code>, and <code>no-recent-data</code>. See <a href="/#coverage">live coverage</a> for feed health and contribution opportunities.</p>
         <p>Errors return JSON with an <code>error</code> field. <code>400</code> means the bounding box or availability filter is invalid, <code>405</code> means you should use <code>GET</code>, and <code>413</code> means you should request a smaller area.</p>
-        <p>The API covers <a href="https://data.gov.sg/datasets/d_e25662f1a062dd046453926aa284ba64/view">Singapore LTA</a>, the <a href="https://data.gov.hk/en-data/dataset/amigo-tis_41-taxi-fleet-information-amigo">Amigo</a> and <a href="https://data.gov.hk/en-data/dataset/joie-tis_43-taxi-fleet-information-joie">Joie</a> fleets in Hong Kong, and <a href="https://databrowser.opendatahub.com/dataset-overview/97a62bcb-334d-4e70-8062-61e2ad16ba50">Smart Taxi Merano</a> in Italy.</p>
-        <p><a href="https://data.gov.hk/en-data/dataset/big-boss-taxi-tis_42-taxi-fleet-information-bbt">Big Boss Taxi</a> appears on the map through a direct browser request to the operator. See the <a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data#contribute-a-feed">feed submission guide</a> to add coverage.</p>
+        <p>The <a href="#public-feeds">public feed directory</a> links to the original publisher endpoints and reuse terms.</p>
+      </section>
+      <section aria-labelledby="public-feeds">
+        <h2 id="public-feeds">Public taxi feed URLs</h2>
+        <p>These publisher endpoints returned recent per-taxi positions on <time datetime="2026-12-02">2 December 2026</time>. They can be requested by HTTPS without an API key. Check <a href="/#coverage">live coverage</a> for current feed health.</p>
+        <dl>
+          <dt>Singapore · Land Transport Authority</dt>
+          <dd>GeoJSON of available taxis with a snapshot timestamp and taxi count. <a href="https://api.data.gov.sg/v1/transport/taxi-availability">Feed</a> · <a href="https://data.gov.sg/datasets/d_e25662f1a062dd046453926aa284ba64/view">Documentation</a> · <a href="https://developers.data.gov.sg/open-data-licence">Singapore Open Data Licence</a></dd>
+          <dt>Hong Kong · Amigo and Joie</dt>
+          <dd>JSON with individual positions, timestamps and operating status. <a href="https://api.amigo.taxi/webx/v1/vehicle/list">Amigo feed</a> · <a href="https://open-api.joie.socif.co/vehicles">Joie feed</a> · <a href="https://data.gov.hk/en-data/dataset/amigo-tis_41-taxi-fleet-information-amigo">Amigo documentation</a> · <a href="https://data.gov.hk/en-data/dataset/joie-tis_43-taxi-fleet-information-joie">Joie documentation</a> · <a href="https://data.gov.hk/en/terms-and-conditions">DATA.GOV.HK terms</a></dd>
+          <dt>Hong Kong · Big Boss Taxi</dt>
+          <dd>JSON with individual positions, timestamps and operating status. Open Taxi Data reads this feed directly in the browser because the hosted API receives HTTP 403. <a href="https://data.bigboss.hk/api/opendata/get_data/all">Feed</a> · <a href="https://data.gov.hk/en-data/dataset/big-boss-taxi-tis_42-taxi-fleet-information-bbt">Documentation</a> · <a href="https://data.gov.hk/en/terms-and-conditions">DATA.GOV.HK terms</a></dd>
+          <dt>Merano · Smart Taxi</dt>
+          <dd>JSON with separate timestamped position and availability reports. <a href="https://mobility.api.opendatahub.com/v2/flat/ON_DEMAND_VEHICLE/*/latest?where=and(sorigin.eq.%22smart-taxi-merano%22)">Feed</a> · <a href="https://databrowser.opendatahub.com/dataset-overview/97a62bcb-334d-4e70-8062-61e2ad16ba50">Documentation</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a></dd>
+        </dl>
+        <h3>Other sources checked</h3>
+        <ul>
+          <li><strong>Thessaloniki, Greece.</strong> CERTH-HIT’s public JSON returned recent Taxiway GPS observations. The payload provides observation times and positions. The publisher limits distribution and reuse, and the records lack availability and vehicle identifiers. <a href="https://feed.opendata.imetb.gr/fcd/gps.json?limit=5">Sample feed</a> · <a href="https://opendata.imet.gr/about">Reuse terms</a></li>
+          <li><strong>New South Wales, Australia.</strong> Transport for NSW documents passenger and taxi counts per rank. An anonymous request returned HTTP 401. <a href="https://opendata.transport.nsw.gov.au/data/dataset/taxi-rank-api">Dataset and API specification</a></li>
+          <li><strong>Macao.</strong> The Transport Bureau documents taxi positions and counts in Macao Smart Go. An open vehicle-position endpoint is still unverified. <a href="https://www.gov.mo/zh-hant/news/1189336/">Transport Bureau notice</a></li>
+        </ul>
+        <p><a href="#publish-a-feed">Suggest a public vehicle-position feed</a></p>
       </section>
       <section aria-labelledby="provider-feeds">
         <h2 id="provider-feeds">Taxi app coverage</h2>

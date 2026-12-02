@@ -4,6 +4,7 @@ An open registry and GeoJSON API for live taxi positions and reported availabili
 
 - [Live map](https://opentaxidata.org/)
 - [API documentation](https://opentaxidata.org/docs/)
+- [Public publisher feed URLs and terms](https://opentaxidata.org/docs/#public-feeds)
 - [Taxi app coverage](https://opentaxidata.org/providers/)
 - [GeoJSON API](https://opentaxidata.org/v1/taxis?availability=all)
 - [Feed registry](feeds/)
