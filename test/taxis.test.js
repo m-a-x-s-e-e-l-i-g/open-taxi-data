@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createApi, readRegistry } from "../src/taxis.js";
+import { motionStarts } from "../public/assets/taxi-motion.mjs";
 
 const start = 1_800_000_000;
 const registry = await readRegistry();
@@ -82,4 +83,38 @@ test("Hong Kong feeds return only current vacant locations and expire each cache
   assert.equal(requests, sources.length);
   assert.equal(next.features.length, sources.length);
   assert.ok(next.features.every(feature => feature.geometry.coordinates[0] === 114.17));
+});
+
+test("fleet details and short-lived motion tokens connect only consecutive observations", async () => {
+  const amigo = registry.find(source => source.id === "hk-amigo");
+  let now = start + 60;
+  let longitude = 114.17;
+  const service = createApi([amigo], {
+    clock: () => now,
+    fetchImpl: async () => Response.json({ taxis: [{
+      veh_id: "private-fleet-value", op_status: "V", time_stamp: new Date((now - 5) * 1000).toISOString(),
+      long: longitude, lat: 22.31, taxi_type: "W", passenger_cap: 4
+    }] })
+  });
+  const load = async () => (await (await service(request())).json()).features[0];
+  const first = await load();
+  assert.equal(first.properties.taxi_type, "W");
+  assert.equal(first.properties.passenger_capacity, 4);
+  assert.equal(first.properties.observed_at, now - 5);
+  assert.match(first.properties.motion_id, /^[\w-]{20}$/);
+  assert.doesNotMatch(JSON.stringify(first), /private-fleet-value|veh_id/);
+
+  now += 31;
+  longitude += 0.001;
+  const next = await load();
+  assert.equal(next.properties.motion_id, first.properties.motion_id);
+  assert.deepEqual(motionStarts([first], [next]).get(next.id), first.geometry.coordinates);
+  assert.equal(motionStarts([next], [first]).size, 0);
+  const anonymous = { ...first, properties: { source: first.properties.source } };
+  assert.equal(motionStarts([anonymous], [next]).size, 0);
+
+  now += 300;
+  const later = await load();
+  assert.notEqual(later.properties.motion_id, next.properties.motion_id);
+  assert.equal(motionStarts([next], [later]).size, 0);
 });

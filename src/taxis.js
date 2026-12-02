@@ -1,3 +1,4 @@
+import { createHmac, randomBytes } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
@@ -48,18 +49,16 @@ function isCurrent(stamp, now, maxAge) {
   return Number.isFinite(stamp) && stamp <= now + 30 && stamp + maxAge > now;
 }
 
-function normalize(document, source, now) {
+function normalize(document, source, now, motionSecret) {
   const maxAge = source.max_age_seconds;
   const points = new Map();
-  function addPoint(pair, expiresAt) {
+  function addPoint(pair, details = {}) {
     if (!Array.isArray(pair) || pair.length !== 2 || !pair.every(Number.isFinite) || !inside(pair, source.bounds)) return;
     // Coordinate IDs describe a map point. Upstream vehicle and driver IDs are discarded.
     const id = `${source.id}:${pair.join(",")}`;
     const previous = points.get(id);
-    if (previous && (previous.properties.expires_at ?? 0) >= (expiresAt ?? 0)) return;
-    const properties = { source: source.id };
-    if (expiresAt !== undefined) properties.expires_at = expiresAt;
-    points.set(id, { type: "Feature", id, geometry: { type: "Point", coordinates: pair }, properties });
+    if (previous && (previous.properties.expires_at ?? 0) >= (details.expires_at ?? 0)) return;
+    points.set(id, { type: "Feature", id, geometry: { type: "Point", coordinates: pair }, properties: { source: source.id, ...details } });
   }
 
   let updated = -Infinity;
@@ -69,7 +68,17 @@ function normalize(document, source, now) {
       const stamp = parseStamp(taxi?.time_stamp);
       if (!isCurrent(stamp, now, maxAge) || !["V", "O", "N"].includes(taxi.op_status)) continue;
       updated = Math.max(updated, stamp);
-      if (taxi.op_status === "V") addPoint([taxi.long, taxi.lat], stamp + maxAge);
+      if (taxi.op_status !== "V") continue;
+      const details = { observed_at: stamp, expires_at: stamp + maxAge };
+      if (["O", "P", "W"].includes(taxi.taxi_type)) details.taxi_type = taxi.taxi_type;
+      if (Number.isSafeInteger(taxi.passenger_cap) && taxi.passenger_cap > 0) details.passenger_capacity = taxi.passenger_cap;
+      if (typeof taxi.veh_id === "string" && taxi.veh_id.length > 0 && taxi.veh_id.length <= 64) {
+        // A short-lived token matches observations without publishing the fleet's identifier.
+        details.motion_id = createHmac("sha256", motionSecret)
+          .update(JSON.stringify([source.id, Math.floor(stamp / 300), taxi.veh_id]))
+          .digest("base64url").slice(0, 20);
+      }
+      addPoint([taxi.long, taxi.lat], details);
     }
   } else {
     if (document?.type !== "FeatureCollection" || !Array.isArray(document.features)) throw new Error("Invalid GeoJSON feed");
@@ -100,6 +109,7 @@ async function readJson(response) {
 }
 
 export function createApi(sources, { fetchImpl = fetch, clock = () => Date.now() / 1000 } = {}) {
+  const motionSecret = randomBytes(32);
   const snapshots = new Map();
   const inFlight = new Map();
   async function snapshot(source) {
@@ -116,7 +126,7 @@ export function createApi(sources, { fetchImpl = fetch, clock = () => Date.now()
           next = { ...previous, error: true, retryAt: Math.max(clock() + source.interval_seconds, retryAt || 0) };
           await upstream.body?.cancel();
         } else {
-          next = { ...normalize(await readJson(upstream), source, clock()), retryAt: clock() + source.interval_seconds };
+          next = { ...normalize(await readJson(upstream), source, clock(), motionSecret), retryAt: clock() + source.interval_seconds };
         }
       } catch {
         next = { ...previous, error: true, retryAt: clock() + source.interval_seconds };

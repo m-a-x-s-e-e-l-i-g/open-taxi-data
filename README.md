@@ -3,6 +3,7 @@
 An open registry and GeoJSON API for taxis available for hire. Apps can query one service while local contributors add feeds region by region.
 
 - [Live map](https://open-taxi-data.netlify.app/)
+- [API documentation](https://open-taxi-data.netlify.app/docs/)
 - [GeoJSON API](https://open-taxi-data.netlify.app/v1/taxis)
 - [Feed registry](feeds/)
 
@@ -12,7 +13,7 @@ An open registry and GeoJSON API for taxis available for hire. Apps can query on
 
 The `sources` array describes the feeds covering the view and carries each publisher's attribution and license link. Use `properties.source` on each point to find its source. `observed_at` and `expires_at` are Unix seconds. A missing `sources` entry for an area means there is no coverage in the registry. A `fresh` source with no points means there are no reported available taxis in the view. A `stale` source is showing its previous snapshot within its allowed lifetime. An `unavailable` source has no usable snapshot.
 
-Poll about once per minute and remove points when their source expires. A feature can also have its own earlier expiry in `properties.expires_at` (Unix seconds) when its publisher timestamps each vehicle separately. Feature IDs identify coordinates in a snapshot. The feed carries no identities or trip history. The data retains each publisher's license. Display the corresponding attribution alongside any map that uses it.
+Poll every 30–60 seconds and remove points when their source or point expiry passes. Some feeds also include an observation time, taxi category, passenger capacity, and a short-lived anonymous motion token. Feature IDs identify coordinates. The response omits raw fleet IDs and trip history. The data retains each publisher's license. Display the corresponding attribution alongside any map that uses it.
 
 ## Coverage
 

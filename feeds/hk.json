@@ -10,7 +10,7 @@
       "attribution": "Taxi Fleet Information © Amigo · HKSAR Government / DATA.GOV.HK",
       "license_url": "https://data.gov.hk/en/terms-and-conditions",
       "url": "https://api.amigo.taxi/webx/v1/vehicle/list",
-      "interval_seconds": 60,
+      "interval_seconds": 30,
       "max_age_seconds": 180
     },
     {
@@ -22,7 +22,7 @@
       "attribution": "Taxi Fleet Information © Joie · HKSAR Government / DATA.GOV.HK",
       "license_url": "https://data.gov.hk/en/terms-and-conditions",
       "url": "https://open-api.joie.socif.co/vehicles",
-      "interval_seconds": 60,
+      "interval_seconds": 30,
       "max_age_seconds": 180
     }
   ]

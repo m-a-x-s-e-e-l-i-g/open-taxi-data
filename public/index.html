@@ -20,7 +20,7 @@
         <span>Open Taxi Data</span>
       </a>
       <nav aria-label="Project links">
-        <a href="/v1/taxis">GeoJSON API</a>
+        <a href="/docs/">API docs</a>
         <a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data">GitHub</a>
       </nav>
     </div>
@@ -40,7 +40,13 @@
     </section>
     <div class="checkerboard" aria-hidden="true"></div>
     <section class="dashboard" id="live-map" aria-labelledby="map-title">
-      <h2 class="shell" id="map-title">Live taxi map</h2>
+      <div class="shell map-heading">
+        <div>
+          <h2 id="map-title">Live taxi map</h2>
+          <p>Click or tap a taxi for details. Positions update as providers report them.</p>
+        </div>
+        <button id="inspect-taxi" class="map-link" type="button" disabled>Inspect nearest taxi</button>
+      </div>
       <div id="map" aria-label="Live map of available taxis"></div>
       <aside class="shell coverage-panel" aria-labelledby="coverage">
         <p id="status" role="status">Loading taxi availability…</p>
@@ -53,76 +59,6 @@
     </section>
   </main>
   <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
-  <script type="module">
-    const empty = { type: "FeatureCollection", features: [] };
-    let data = empty, positioned = false, map;
-    const list = document.querySelector("#sources"), status = document.querySelector("#status");
-    try {
-      map = new maplibregl.Map({ container: "map", style: "https://tiles.openfreemap.org/styles/liberty",
-        center: [103.84, 1.35], zoom: 10, maxPitch: 0 });
-      map.addControl(new maplibregl.NavigationControl({ showCompass: false }));
-      map.once("load", () => {
-        map.addSource("taxis", { type: "geojson", data });
-        map.addLayer({ id: "taxis", type: "circle", source: "taxis", paint: {
-          "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 2, 15, 5],
-          "circle-color": "#ffc523", "circle-stroke-width": 1, "circle-stroke-color": "#342811"
-        }});
-      });
-    } catch { document.querySelector("#map").textContent = "Map unavailable on this device."; }
-    function zoomTo([west, south, east, north]) {
-      map?.fitBounds([[west, south], [east, north]], { padding: 35, maxZoom: 14, duration: 0 });
-    }
-    function render() {
-      map?.getSource("taxis")?.setData(data);
-      const readout = document.createElement("span");
-      readout.className = "meter-value";
-      readout.textContent = data.features.length.toLocaleString();
-      status.replaceChildren(readout, " available taxis");
-      list.replaceChildren();
-      for (const source of data.sources) {
-        const row = document.createElement("li"), button = document.createElement("button");
-        button.textContent = source.name;
-        button.addEventListener("click", () => zoomTo(source.bounds));
-        const details = document.createElement("small");
-        details.textContent = source.status === "unavailable" ? "Feed temporarily unavailable"
-          : `${source.status === "stale" ? "Last update" : "Updated"} ${new Date(source.observed_at * 1000).toLocaleTimeString()}`;
-        const license = document.createElement("a");
-        license.href = source.license_url;
-        license.textContent = source.attribution;
-        const credit = document.createElement("small");
-        credit.append(license);
-        row.append(button, details, credit);
-        list.append(row);
-      }
-    }
-    async function refresh() {
-      try {
-        const response = await fetch("/v1/taxis");
-        if (!response.ok) throw new Error("Unavailable");
-        const feed = await response.json();
-        const now = Date.now() / 1000;
-        const current = new Set(feed.sources.filter(source => source.expires_at > now).map(source => source.id));
-        data = { ...feed, features: feed.features.filter(({ properties }) =>
-          current.has(properties.source) && (properties.expires_at ?? Infinity) > now) };
-        render();
-        if (!positioned && current.size) {
-          const bounds = data.sources.filter(source => current.has(source.id)).map(source => source.bounds);
-          zoomTo([
-            Math.min(...bounds.map(box => box[0])), Math.min(...bounds.map(box => box[1])),
-            Math.max(...bounds.map(box => box[2])), Math.max(...bounds.map(box => box[3]))
-          ]);
-          positioned = true;
-        }
-      } catch {
-        data = empty;
-        map?.getSource("taxis")?.setData(data);
-        list.replaceChildren();
-        status.textContent = "Taxi availability is temporarily unavailable.";
-      }
-    }
-    await refresh();
-    setInterval(() => { if (!document.hidden) void refresh(); }, 60000);
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) void refresh(); });
-  </script>
+  <script type="module" src="/assets/live-map.mjs"></script>
 </body>
 </html>

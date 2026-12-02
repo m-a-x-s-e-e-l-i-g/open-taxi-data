@@ -8,6 +8,7 @@ const publicRoot = new URL("./public/", import.meta.url);
 const contentTypes = new Map([
   [".html", "text/html; charset=utf-8"],
   [".css", "text/css; charset=utf-8"],
+  [".mjs", "text/javascript; charset=utf-8"],
   [".svg", "image/svg+xml"],
   [".woff2", "font/woff2"],
   [".txt", "text/plain; charset=utf-8"],
@@ -17,8 +18,8 @@ const port = Number(process.env.PORT ?? 8787);
 async function publicResponse(request) {
   const { pathname } = new URL(request.url);
   if (request.method !== "GET") return;
-  const path = pathname === "/" ? "/index.html" : pathname;
-  if (path !== "/index.html" && path !== "/styles.css" && !/^\/assets\/[a-z0-9][a-z0-9.-]*$/i.test(path)) return;
+  const path = pathname === "/" ? "/index.html" : ["/docs", "/docs/"].includes(pathname) ? "/docs/index.html" : pathname;
+  if (!["/index.html", "/docs/index.html", "/styles.css"].includes(path) && !/^\/assets\/[a-z0-9][a-z0-9.-]*$/i.test(path)) return;
   const type = contentTypes.get(extname(path));
   if (!type) return;
   try {

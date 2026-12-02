@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffcc25">
+  <meta name="description" content="Query live taxi availability with the Open Taxi Data GeoJSON API. Includes examples, response fields, and source attribution.">
+  <title>API Docs · Open Taxi Data</title>
+  <link rel="icon" href="/assets/cab-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#api-guide">Skip to API guide</a>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="/">
+        <span class="roof-sign" aria-hidden="true">TAXI</span>
+        <span>Open Taxi Data</span>
+      </a>
+      <nav aria-label="Project links">
+        <a href="/#live-map">Live map</a>
+        <a href="/v1/taxis">GeoJSON response</a>
+        <a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data">GitHub</a>
+      </nav>
+    </div>
+  </header>
+  <main id="api-guide">
+    <div class="hero">
+      <div class="shell docs-intro">
+        <h1>API docs</h1>
+        <p>Get the latest reported locations of taxis available for hire. The API returns GeoJSON, supports browser requests, and requires no API key.</p>
+      </div>
+    </div>
+    <div class="checkerboard" aria-hidden="true"></div>
+    <div class="shell api-guide">
+      <section aria-labelledby="quick-start">
+        <h2 id="quick-start">Quick start</h2>
+        <p><code>GET /v1/taxis</code> returns points from all configured feeds. Add <code>bbox=west,south,east,north</code> to request just the map area you need.</p>
+        <pre><code>curl 'https://open-taxi-data.netlify.app/v1/taxis'
+
+curl 'https://open-taxi-data.netlify.app/v1/taxis?bbox=113.81,22.14,114.45,22.58'</code></pre>
+        <p>Try a live request for <a href="/v1/taxis?bbox=113.81,22.14,114.45,22.58">Hong Kong</a>, <a href="/v1/taxis?bbox=103.58,1.15,104.12,1.51">Singapore</a>, or <a href="/v1/taxis">all coverage</a>.</p>
+        <p>Use WGS 84 longitude and latitude in decimal degrees. West must be less than east and south less than north. Split antimeridian-crossing views into two requests.</p>
+      </section>
+      <section aria-labelledby="response">
+        <h2 id="response">Read the response</h2>
+        <p>The body is an <code>application/geo+json</code> <code>FeatureCollection</code> with <code>features</code> and <code>sources</code>. Each feature is a <code>Point</code> with coordinates in <code>[longitude, latitude]</code> order. Match <code>properties.source</code> to <code>sources[].id</code> for the feed name, coverage, timestamps, and attribution.</p>
+        <pre><code>{
+  "type": "Feature",
+  "id": "hk-amigo:114.17,22.31",
+  "geometry": { "type": "Point", "coordinates": [114.17, 22.31] },
+  "properties": {
+    "source": "hk-amigo",
+    "observed_at": 1796230800,
+    "expires_at": 1796230980,
+    "taxi_type": "O",
+    "passenger_capacity": 4,
+    "motion_id": "example-motion-token"
+  }
+}</code></pre>
+        <p>This example shows the optional fields for a Hong Kong point. Singapore points carry the source ID and use the feed timestamp.</p>
+        <dl>
+          <dt><code>id</code></dt>
+          <dd>Identifies a location within a feed. It changes when the coordinates change.</dd>
+          <dt><code>observed_at</code> and <code>expires_at</code></dt>
+          <dd>Unix seconds. Use the point values when present and the corresponding source values otherwise. Remove the point by the earlier of the point and source expiries.</dd>
+          <dt><code>taxi_type</code> and <code>passenger_capacity</code></dt>
+          <dd>Optional category and seat count from the publisher. Categories are <code>O</code> for ordinary, <code>P</code> for premium, and <code>W</code> for wheelchair-accessible.</dd>
+          <dt><code>motion_id</code></dt>
+          <dd>Optional opaque token for matching nearby snapshots from the same feed. It rotates at least every five minutes and can change sooner between server instances. Treat a missing token or a changed token as a new point. Raw fleet IDs are kept out of the response.</dd>
+        </dl>
+      </section>
+      <section aria-labelledby="render">
+        <h2 id="render">Render fresh points</h2>
+        <p>Poll every 30–60 seconds. Provider update schedules and caching determine when coordinates actually change. Animate between reported positions only when their motion tokens match. The live map uses a short transition between those positions.</p>
+        <pre><code>const url = "https://open-taxi-data.netlify.app/v1/taxis";
+
+async function loadTaxis() {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`Taxi API returned ${response.status}`);
+  const { features, sources } = await response.json();
+  const now = Date.now() / 1000;
+  const sourcesById = new Map(sources.map(source =&gt; [source.id, source]));
+
+  const currentPoints = features.filter(({ properties }) =&gt; {
+    const source = sourcesById.get(properties.source);
+    return source?.expires_at &gt; now &amp;&amp;
+      (properties.expires_at ?? Infinity) &gt; now;
+  });
+
+  return { type: "FeatureCollection", features: currentPoints, sources };
+}
+
+loadTaxis().then(console.log).catch(console.error);</code></pre>
+        <p>Repeat the expiry check between requests when keeping the last snapshot on screen. Use <code>sources[].attribution</code> and <code>license_url</code> in your app.</p>
+      </section>
+      <section aria-labelledby="statuses">
+        <h2 id="statuses">Coverage and errors</h2>
+        <ul>
+          <li><code>fresh</code> means the feed supplied a usable snapshot. An empty <code>features</code> array can mean there are no reported available taxis in the requested area.</li>
+          <li><code>stale</code> means the last usable snapshot is still within its lifetime after an upstream failure.</li>
+          <li><code>unavailable</code> means there is no usable snapshot. A source absent from <code>sources</code> has no registered coverage intersecting the request.</li>
+        </ul>
+        <p>Errors return JSON with an <code>error</code> field. <code>400</code> means the bounding box is invalid, <code>405</code> means you should use <code>GET</code>, and <code>413</code> means you should request a smaller area.</p>
+        <p>Coverage comes from <a href="https://data.gov.sg/datasets/d_e25662f1a062dd046453926aa284ba64/view">Singapore LTA</a> and the <a href="https://data.gov.hk/en-data/dataset/amigo-tis_41-taxi-fleet-information-amigo">Amigo</a> and <a href="https://data.gov.hk/en-data/dataset/joie-tis_43-taxi-fleet-information-joie">Joie</a> fleets in Hong Kong. See the <a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data#contribute-a-feed">feed submission guide</a> to add coverage.</p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
