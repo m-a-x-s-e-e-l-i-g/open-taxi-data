@@ -9,18 +9,20 @@ try {
   if (!sources.length) throw new Error("No API feeds are registered");
 
   const api = createApi(sources);
-  const response = await api(new Request("https://opentaxidata.org/v1/taxis"));
+  const response = await api(new Request("https://opentaxidata.org/v1/taxis?availability=all"));
   const result = await response.json();
   if (!response.ok) throw new Error(result.error ?? `Taxi API returned HTTP ${response.status}`);
 
   const counts = new Map();
-  for (const { properties: { source } } of result.features) {
-    counts.set(source, (counts.get(source) ?? 0) + 1);
+  for (const { properties: { source, availability } } of result.features) {
+    const count = counts.get(source) ?? { available: 0, unavailable: 0, unknown: 0 };
+    count[availability]++;
+    counts.set(source, count);
   }
   console.table(result.sources.map(source => ({
     feed: source.id,
     status: source.status,
-    available: counts.get(source.id) ?? 0,
+    ...counts.get(source.id) ?? { available: 0, unavailable: 0, unknown: 0 },
     observed: source.observed_at === null ? "—" : new Date(source.observed_at * 1000).toISOString(),
     issue: source.issue ?? "—"
   })));

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffcc25">
-  <meta name="description" content="Live, open taxi availability data, with a contributor-maintained feed registry and public GeoJSON API.">
+  <meta name="description" content="Live taxi positions and reported availability from open feeds, with a public GeoJSON API.">
   <title>Open Taxi Data</title>
   <link rel="icon" href="/assets/cab-icon.svg" type="image/svg+xml">
   <link rel="preload" href="/assets/barlow-condensed-800.woff2" as="font" type="font/woff2" crossorigin>
@@ -34,7 +34,7 @@
           <h1 id="page-title">Open Taxi Data</h1>
         </div>
         <div class="hero-copy">
-          <p class="hero-intro">Live locations of taxis available for hire.</p>
+          <p class="hero-intro">Live taxi locations and reported availability.</p>
           <a class="map-link" href="#live-map">View live map</a>
         </div>
       </div>
@@ -48,9 +48,16 @@
         </div>
         <button id="inspect-taxi" class="map-link" type="button" disabled>Inspect nearest taxi</button>
       </div>
-      <div id="map" aria-label="Live map of available taxis"></div>
+      <fieldset id="taxi-filter" class="shell">
+        <legend>Show on map</legend>
+        <label><input type="radio" name="availability" value="all" checked><span>All taxis</span></label>
+        <label><input type="radio" name="availability" value="available"><span>Available</span></label>
+        <label><input type="radio" name="availability" value="unavailable"><span>Unavailable</span></label>
+        <label><input type="radio" name="availability" value="unknown"><span>Status unknown</span></label>
+      </fieldset>
+      <div id="map" aria-label="Live map of taxi locations"></div>
       <aside class="shell coverage-panel" aria-labelledby="coverage">
-        <p id="status" role="status">Loading taxi availability…</p>
+        <p id="status" role="status">Loading taxi locations…</p>
         <div class="coverage-feeds">
           <div class="coverage-heading">
             <h3 id="coverage">Coverage</h3>
@@ -68,14 +75,14 @@
                 <a href="/docs/#malta-feeds">Malta and Gozo</a>
                 <span class="feed-state" data-state="gap">Access needed</span>
               </div>
-              <p class="coverage-detail">eCabs documents idle vehicle locations. A public feed needs confirmed availability, fresh timestamps and permission to redistribute.</p>
+              <p class="coverage-detail">eCabs documents idle vehicle locations. A public feed needs fresh timestamps and permission to redistribute.</p>
             </li>
             <li>
               <div class="coverage-line">
                 <a href="/docs/#dutch-feeds">Netherlands</a>
                 <span class="feed-state" data-state="gap">Needs a feed</span>
               </div>
-              <p class="coverage-detail">We’re looking for a Dutch fleet that can share live locations of available taxis.</p>
+              <p class="coverage-detail">We’re looking for a Dutch fleet that can share live taxi locations.</p>
               <p class="coverage-detail" lang="nl"><a href="/docs/#dutch-feeds">Nederlandse taxibron aanmelden</a></p>
             </li>
             <li>
@@ -104,14 +111,14 @@
                 <a href="/docs/#turkiye-feeds">Türkiye</a>
                 <span class="feed-state" data-state="gap">Needs a feed</span>
               </div>
-              <p class="coverage-detail">BiTaksi connects riders to nearby taxis. A fleet would need to publish available vehicle locations.</p>
+              <p class="coverage-detail">BiTaksi connects riders to nearby taxis. A fleet would need to publish live vehicle locations.</p>
             </li>
             <li>
               <div class="coverage-line">
                 <a href="/docs/#india-feeds">India</a>
                 <span class="feed-state" data-state="gap">Needs a feed</span>
               </div>
-              <p class="coverage-detail">Namma Yatri publishes live driver counts. We’re looking for a feed of individual available taxis.</p>
+              <p class="coverage-detail">Namma Yatri publishes live driver counts. We’re looking for a feed of individual taxi locations.</p>
             </li>
             <li>
               <div class="coverage-line">
@@ -125,7 +132,7 @@
                 <a href="/docs/#dc-feeds">Washington, D.C.</a>
                 <span class="feed-state" data-state="gap">Access needed</span>
               </div>
-              <p class="coverage-detail">DFHV’s current developer API accepts live reports. We’re looking for an authorised availability feed to read.</p>
+              <p class="coverage-detail">DFHV’s current developer API accepts live reports. We’re looking for an authorised feed of taxi positions.</p>
             </li>
             <li>
               <div class="coverage-line">
@@ -146,7 +153,7 @@
                 <a href="https://opendata.transport.nsw.gov.au/data/dataset/taxi-rank-api">Australia · New South Wales</a>
                 <span class="feed-state" data-state="gap">Needs a feed</span>
               </div>
-              <p class="coverage-detail">The published feed reports occupancy at selected ranks. Coverage needs a feed with individual available taxi locations.</p>
+              <p class="coverage-detail">The published feed reports occupancy at selected ranks. Coverage needs a feed with individual taxi locations.</p>
             </li>
           </ul>
           <p><a class="contribute" href="/docs/#provider-feeds">Uber, Bolt and Lime feed checks</a></p>

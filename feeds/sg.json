@@ -9,6 +9,7 @@
       "attribution": "Taxi Availability · Land Transport Authority / data.gov.sg",
       "license_url": "https://developers.data.gov.sg/open-data-licence",
       "url": "https://api.data.gov.sg/v1/transport/taxi-availability",
+      "default_availability": "available",
       "interval_seconds": 60,
       "max_age_seconds": 120
     }

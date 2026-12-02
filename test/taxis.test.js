@@ -34,11 +34,11 @@ test("scopes requests to coverage and refreshes one deduplicated snapshot for ov
   const delayed = (await (await service(request())).json()).sources[0];
   assert.equal(delayed.status, "stale");
   assert.equal(delayed.issue, "rate-limited");
-  assert.equal(coverageStatus(delayed, 2, now).label, "Delayed");
+  assert.equal(coverageStatus(delayed, { total: 2, available: 1 }, now).label, "Delayed");
   now += 60;
   const expired = await (await service(request())).json();
   assert.equal(expired.sources[0].status, "unavailable");
-  assert.equal(coverageStatus(delayed, 0, now).label, "Offline");
+  assert.equal(coverageStatus(delayed, { total: 0, available: 0 }, now).label, "Offline");
   assert.equal(expired.features.length, 0);
   assert.equal(requests, 2);
 });
@@ -51,7 +51,20 @@ test("one unavailable provider leaves other sources visible", async () => {
   const snapshot = await (await service(request())).json();
   assert.deepEqual(snapshot.sources.map(source => source.status), ["unavailable", "fresh"]);
   assert.equal(snapshot.features.length, 1);
-  assert.deepEqual(snapshot.features[0].properties, { source: "test-source" });
+  assert.deepEqual(snapshot.features[0].properties, { source: "test-source", availability: "available" });
+});
+
+test("GeoJSON positions without reported availability remain usable", async () => {
+  const source = { ...singapore, default_availability: undefined };
+  const point = (lon, availability) => ({
+    geometry: { type: "Point", coordinates: [lon, 1.3] }, properties: { availability }
+  });
+  const service = createApi([source], { clock: () => start, fetchImpl: async () => Response.json({
+    type: "FeatureCollection", observed_at: start,
+    features: [point(103.8), point(103.9, "unavailable"), point(103.85, "unrecognised"), point(103.86, "available")]
+  }) });
+  const data = await (await service(request("?availability=all"))).json();
+  assert.deepEqual(data.features.map(feature => feature.properties.availability), ["unknown", "unavailable", "unknown", "available"]);
 });
 
 test("coverage distinguishes healthy empty, expired, unreadable and denied feeds", async () => {
@@ -62,8 +75,9 @@ test("coverage distinguishes healthy empty, expired, unreadable and denied feeds
   const live = await load();
   assert.equal(live.status, "fresh");
   assert.equal(live.issue, undefined);
-  assert.match(coverageStatus(live, 0, now).detail, /^0 available/);
-  assert.equal(coverageStatus(live, 0, now).label, "Live");
+  const empty = { total: 0, available: 0 };
+  assert.match(coverageStatus(live, empty, now).detail, /^0 tracked · 0 available/);
+  assert.equal(coverageStatus(live, empty, now).label, "Live");
 
   for (const [response, issue] of [
     [() => Response.json({ type: "FeatureCollection", observed_at: start, features: [] }), "no-recent-data"],
@@ -75,11 +89,11 @@ test("coverage distinguishes healthy empty, expired, unreadable and denied feeds
     const source = await load();
     assert.equal(source.issue, issue);
     assert.equal(source.observed_at, start);
-    assert.equal(coverageStatus(source, 0, now).label, "Offline");
+    assert.equal(coverageStatus(source, empty, now).label, "Offline");
   }
 });
 
-test("Hong Kong feeds return only current vacant locations and expire each cached point separately", async () => {
+test("Hong Kong availability filters and bounding boxes share snapshots with per-point expiry", async () => {
   const sources = registry.filter(source => source.region === "HK");
   assert.deepEqual(sources.map(source => source.id), ["hk-amigo", "hk-joie"]);
   const { max_age_seconds: maxAge } = sources[0];
@@ -96,6 +110,8 @@ test("Hong Kong feeds return only current vacant locations and expire each cache
       { op_status: "V", time_stamp: stamp(-60), long: 114.20, lat: 22.32 },
       { op_status: "V", time_stamp: stamp(1), long: 104.12, lat: 1.30 },
       { op_status: "O", time_stamp: stamp(1), long: 114.20, lat: 22.32 },
+      { op_status: "N", time_stamp: stamp(1), long: 114.21, lat: 22.33 },
+      { time_stamp: stamp(1), long: 114.22, lat: 22.34 },
       { op_status: "N", time_stamp: null, long: null, lat: null }
     ] });
   }});
@@ -104,10 +120,21 @@ test("Hong Kong feeds return only current vacant locations and expire each cache
   const snapshot = await response.json();
   assert.equal(requests, sources.length);
   assert.equal(snapshot.features.length, sources.length * 2);
+  assert.ok(snapshot.features.every(feature => feature.properties.availability === "available"));
   assert.ok(snapshot.sources.every(source => source.status === "fresh"));
   assert.doesNotMatch(JSON.stringify(snapshot), /fleet-internal-id|op_status|veh_id|hk-taxi-fleet/);
   assert.match(response.headers.get("Netlify-CDN-Cache-Control"), /s-maxage=15, durable/);
+  assert.equal(response.headers.get("Netlify-Vary"), "query=bbox|availability");
   assert.equal(snapshot.features[0].properties.expires_at, start + maxAge - 30);
+  assert.equal((await service(request("?availability=idle"))).status, 400);
+  for (const [filter, count] of [["all", 5], ["available", 2], ["unavailable", 2], ["unknown", 1]]) {
+    const result = await (await service(request(`?bbox=113.81,22.14,114.45,22.58&availability=${filter}`))).json();
+    assert.equal(result.features.length, sources.length * count);
+    if (filter !== "all") assert.ok(result.features.every(feature => feature.properties.availability === filter));
+    assert.equal(result.sources.length, sources.length);
+  }
+  const local = await (await service(request("?bbox=114.21,22.33,114.22,22.34&availability=unavailable"))).json();
+  assert.equal(local.features.length, sources.length);
 
   now += 15;
   const next = await (await service(hongKong)).json();
@@ -150,7 +177,7 @@ test("fleet details and short-lived motion tokens connect only consecutive obser
   assert.equal(motionStarts([next], [later]).size, 0);
 });
 
-test("Merano requires both a recent free state and a recent matching position", async () => {
+test("Merano keeps a fresh position when availability is absent or expires", async () => {
   const merano = registry.find(source => source.id === "it-smart-taxi-merano");
   const iso = seconds => new Date(seconds * 1000).toISOString();
   const report = (scode, tname, mvalue, secondsAgo = 10) => ({
@@ -158,11 +185,17 @@ test("Merano requires both a recent free state and a recent matching position", 
     mvalidtime: iso(start - secondsAgo + 3600), mtransactiontime: iso(start - secondsAgo)
   });
   const coords = { lat: "46,673512", lon: "11,149236" };
-  const service = createApi([merano], { clock: () => start, fetchImpl: async () => Response.json({ data: [
+  let now = start;
+  const service = createApi([merano], { clock: () => now, fetchImpl: async () => Response.json({ data: [
     report("hidden-free-id", "state", "FREE"),
     report("hidden-free-id", "position", coords, 30),
     report("hidden-occupied-id", "state", "OCCUPIED"),
     report("hidden-occupied-id", "position", { ...coords, lon: "11,151" }),
+    report("hidden-unstated-id", "position", { ...coords, lon: "11,154" }),
+    report("hidden-stale-status-id", "state", "FREE", 200),
+    report("hidden-stale-status-id", "position", { ...coords, lon: "11,155" }),
+    report("hidden-expiring-status-id", "state", "OCCUPIED", 165),
+    report("hidden-expiring-status-id", "position", { ...coords, lon: "11,156" }),
     report("hidden-old-id", "state", "AVAILABLE"),
     report("hidden-old-id", "position", { ...coords, lon: "11,152" }, 200),
     report("hidden-future-id", "state", "FREE"),
@@ -176,9 +209,20 @@ test("Merano requires both a recent free state and a recent matching position", 
   assert.deepEqual(data.features[0].geometry.coordinates, [11.149236, 46.673512]);
   assert.equal(data.features[0].properties.observed_at, start - 30);
   assert.doesNotMatch(JSON.stringify(data), /hidden-\w+-id|scode/);
+  const all = await (await service(request("?availability=all"))).json();
+  assert.deepEqual(all.features.map(({ properties }) => properties.availability),
+    ["available", "unavailable", "unknown", "unknown", "unavailable"]);
+  const unknown = await service(request("?availability=unknown"));
+  assert.match(unknown.headers.get("Netlify-CDN-Cache-Control"), /s-maxage=15, durable/);
+  now += 15;
+  const afterStatusExpires = await (await service(request("?availability=unknown"))).json();
+  assert.equal(afterStatusExpires.features.length, 3);
+  const point = afterStatusExpires.features.find(feature => feature.geometry.coordinates[0] === 11.156);
+  assert.equal(point.properties.expires_at, start + 170);
+  assert.equal(point.properties.availability_expires_at, undefined);
 });
 
-test("the browser-only Big Boss feed keeps valid vacant snapshots free of fleet IDs", () => {
+test("the browser-only Big Boss feed includes occupied taxis and omits fleet IDs", () => {
   const taxi = (op_status, age, long, lat) => ({
     op_status, time_stamp: new Date((start - age) * 1000).toISOString(), long, lat,
     veh_id: "hidden-browser-id", taxi_type: "P", passenger_cap: 4
@@ -191,7 +235,7 @@ test("the browser-only Big Boss feed keeps valid vacant snapshots free of fleet 
     taxi("O", 10, 114.18, 22.31)
   ] }, start);
   assert.equal(source.id, "hk-big-boss");
-  assert.equal(features.length, 1);
+  assert.deepEqual(features.map(({ properties }) => properties.availability), ["available", "unavailable"]);
   assert.equal(features[0].properties.observed_at, start - 15);
   assert.equal(features[0].properties.taxi_type, "P");
   assert.equal(features[0].properties.passenger_capacity, 4);

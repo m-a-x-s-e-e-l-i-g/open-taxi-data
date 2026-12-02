@@ -1,5 +1,6 @@
 import { refreshBigBoss } from "./big-boss-feed.mjs";
 import { coverageStatus } from "./coverage.mjs";
+import { availabilityStates, withCurrentAvailability } from "./observations.mjs";
 import { motionStarts } from "./taxi-motion.mjs";
 
 const collection = features => ({
@@ -9,6 +10,7 @@ const collection = features => ({
 const empty = { ...collection([]), sources: [] };
 const layers = ["taxis", "taxis-moving"];
 const taxiTypes = { O: "Ordinary taxi", P: "Premium taxi", W: "Wheelchair-accessible taxi" };
+const availabilityLabels = { available: "Available", unavailable: "Unavailable", unknown: "Unknown" };
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const list = document.querySelector("#sources");
 const status = document.querySelector("#status");
@@ -16,7 +18,13 @@ const sourceRow = document.querySelector("#source-row");
 const summary = document.querySelector("#feed-summary");
 const coverageNotice = document.querySelector("#coverage-notice");
 const inspect = document.querySelector("#inspect-taxi");
+const filter = document.querySelector("#taxi-filter");
+const filterStyle = getComputedStyle(filter);
+const markerColor = state => filterStyle.getPropertyValue(`--taxi-${state}`).trim();
+const visiblePoints = () => availability === "all" ? data.features
+  : data.features.filter(point => point.properties.availability === availability);
 let data = empty, apiData = empty, map, popup, selection, frame, refreshTimer, expiryTimer;
+let availability = "all";
 let positioned = false, refreshing = false, apiUnavailable = false;
 
 function zoomTo([west, south, east, north]) {
@@ -33,10 +41,11 @@ function taxiDetails(point) {
   const panel = document.createElement("div");
   panel.className = "taxi-details";
   const title = document.createElement("h3");
-  title.textContent = source?.status === "stale" ? "Last reported available" : "Available taxi";
+  title.textContent = source?.status === "stale" ? "Last reported taxi position" : "Taxi details";
   const fields = document.createElement("dl");
   const observed = properties.observed_at ?? source?.observed_at;
   const rows = [
+    ["Availability", availabilityLabels[properties.availability] ?? availabilityLabels.unknown],
     ["Source", source?.name],
     ["Vehicle", taxiTypes[properties.taxi_type]],
     ["Passenger seats", properties.passenger_capacity],
@@ -64,7 +73,7 @@ function showTaxi(point, coordinates = point.geometry.coordinates) {
 
 function syncPopup() {
   if (!popup?.isOpen()) return;
-  const point = data.features.find(item => pointKey(item) === selection);
+  const point = visiblePoints().find(item => pointKey(item) === selection);
   if (!point) {
     popup.remove();
     return;
@@ -79,30 +88,38 @@ try {
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }));
   map.once("load", () => {
     for (const id of layers) {
-      map.addSource(id, { type: "geojson", data: id === "taxis" ? collection(data.features) : empty });
+      map.addSource(id, { type: "geojson", data: id === "taxis" ? collection(visiblePoints()) : empty });
       map.addLayer({ id, type: "circle", source: id, paint: {
         "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 2.5, 15, 6],
-        "circle-color": "#ffc523", "circle-stroke-width": 1, "circle-stroke-color": "#342811"
+        "circle-color": ["match", ["get", "availability"], "available", markerColor("available"),
+          "unavailable", markerColor("unavailable"), markerColor("unknown")],
+        "circle-stroke-width": 1, "circle-stroke-color": "#342811"
       }});
       map.on("mouseenter", id, () => { map.getCanvas().style.cursor = "pointer"; });
       map.on("mouseleave", id, () => { map.getCanvas().style.cursor = ""; });
     }
     map.on("click", ({ point }) => {
       const hit = map.queryRenderedFeatures([[point.x - 6, point.y - 6], [point.x + 6, point.y + 6]], { layers })[0];
-      const taxi = hit && data.features.find(item => item.id === hit.properties.point_id);
+      const taxi = hit && visiblePoints().find(item => item.id === hit.properties.point_id);
       if (taxi) showTaxi(taxi, hit.geometry.coordinates);
       else popup?.remove();
     });
-    inspect.disabled = !data.features.length;
+    inspect.disabled = !visiblePoints().length;
   });
 } catch {
   document.querySelector("#map").textContent = "Map unavailable on this device.";
 }
 
+filter.addEventListener("change", event => {
+  availability = event.target.value;
+  drawPoints();
+  renderCoverage(Date.now() / 1000);
+});
+
 inspect.addEventListener("click", () => {
   const center = map.getCenter();
   let nearest, distance = Infinity;
-  for (const point of data.features) {
+  for (const point of visiblePoints()) {
     const meters = center.distanceTo(maplibregl.LngLat.convert(point.geometry.coordinates));
     if (meters < distance) {
       nearest = point;
@@ -121,12 +138,13 @@ function drawPoints(previous = []) {
   const motion = map?.getSource("taxis-moving");
   if (!main || !motion) return;
   cancelAnimationFrame(frame);
-  inspect.disabled = !data.features.length;
-  const starts = reduceMotion.matches || document.hidden ? new Map() : motionStarts(previous, data.features);
+  const visible = visiblePoints();
+  inspect.disabled = !visible.length;
+  const starts = reduceMotion.matches || document.hidden ? new Map() : motionStarts(previous, visible);
   const viewport = map.getBounds();
-  const moving = data.features.filter(point => starts.has(point.id) && viewport.contains(point.geometry.coordinates)).slice(0, 180);
+  const moving = visible.filter(point => starts.has(point.id) && viewport.contains(point.geometry.coordinates)).slice(0, 180);
   function settle() {
-    main.setData(collection(data.features));
+    main.setData(collection(visible));
     motion.setData(empty);
     syncPopup();
   }
@@ -135,7 +153,7 @@ function drawPoints(previous = []) {
     return;
   }
   const movingIds = new Set(moving.map(point => point.id));
-  main.setData(collection(data.features.filter(point => !movingIds.has(point.id))));
+  main.setData(collection(visible.filter(point => !movingIds.has(point.id))));
   const started = performance.now();
   let lastFrame = -Infinity;
   function animate(now) {
@@ -161,17 +179,25 @@ function drawPoints(previous = []) {
 
 function renderCoverage(now) {
   const counts = new Map();
-  for (const { properties: { source } } of data.features) counts.set(source, (counts.get(source) ?? 0) + 1);
+  const totals = { available: 0, unavailable: 0, unknown: 0 };
+  for (const { properties: { source, availability } } of data.features) {
+    const state = availabilityStates.includes(availability) ? availability : "unknown";
+    const count = counts.get(source) ?? { total: 0, available: 0 };
+    count.total++;
+    if (state === "available") count.available++;
+    totals[state]++;
+    counts.set(source, count);
+  }
   const healthCounts = { live: 0, delayed: 0, offline: 0 };
   let delayedPoints = 0;
   for (const row of [...list.children]) {
     if (!data.sources.some(item => item.id === row.dataset.source)) row.remove();
   }
   for (const source of data.sources) {
-    const count = counts.get(source.id) ?? 0;
+    const count = counts.get(source.id) ?? { total: 0, available: 0 };
     const { state, label, detail } = coverageStatus(source, count, now);
     healthCounts[state]++;
-    if (state === "delayed") delayedPoints += count;
+    if (state === "delayed") delayedPoints += count.total;
     let row = [...list.children].find(item => item.dataset.source === source.id);
     if (!row) {
       row = sourceRow.content.firstElementChild.cloneNode(true);
@@ -204,16 +230,23 @@ function renderCoverage(now) {
 
   const total = data.features.length;
   const taxiLabel = total === 1 ? "taxi" : "taxis";
-  const meterLabel = delayedPoints === 0 ? `available ${taxiLabel}`
-    : delayedPoints === total ? `${taxiLabel} last reported available` : `${taxiLabel} reported available`;
-  const message = total ? `${total.toLocaleString()} ${meterLabel}`
-    : healthCounts.live ? "No available taxis reported." : "Live availability is temporarily unavailable.";
+  const meterLabel = delayedPoints === total ? `${taxiLabel} from last reports` : `${taxiLabel} tracked`;
+  const shown = availability === "all" ? total : totals[availability];
+  const breakdown = availability === "all"
+    ? `${totals.available.toLocaleString()} available · ${totals.unavailable.toLocaleString()} unavailable · ${totals.unknown.toLocaleString()} unknown`
+    : `${shown.toLocaleString()} shown · ${availabilityLabels[availability]}`;
+  const note = delayedPoints > 0 && delayedPoints < total ? ` · ${delayedPoints.toLocaleString()} from delayed feeds` : "";
+  const message = total ? `${total.toLocaleString()} ${meterLabel} ${breakdown}${note}`
+    : healthCounts.live ? "No current taxi positions reported." : "Live taxi positions are temporarily unavailable.";
   if (status.textContent !== message) {
     if (total) {
       const readout = document.createElement("span");
       readout.className = "meter-value";
       readout.textContent = total.toLocaleString();
-      status.replaceChildren(readout, ` ${meterLabel}`);
+      const detail = document.createElement("span");
+      detail.className = "meter-detail";
+      detail.textContent = `${breakdown}${note}`;
+      status.replaceChildren(readout, ` ${meterLabel} `, detail);
     } else status.textContent = message;
   }
 }
@@ -226,11 +259,13 @@ function expirePoints(previous = []) {
   for (const expiry of expiries.values()) {
     if (expiry > now) nextExpiry = Math.min(nextExpiry, expiry);
   }
-  data.features = data.features.filter(({ properties }) => {
+  data.features = data.features.flatMap(feature => {
+    const { properties } = feature;
     const expiry = Math.min(expiries.get(properties.source) ?? 0, properties.expires_at ?? Infinity);
-    if (expiry <= now) return false;
-    nextExpiry = Math.min(nextExpiry, expiry);
-    return true;
+    if (expiry <= now) return [];
+    const point = withCurrentAvailability(feature, now);
+    nextExpiry = Math.min(nextExpiry, expiry, point.properties.availability_expires_at ?? Infinity);
+    return [point];
   });
   drawPoints(previous);
   renderCoverage(now);
@@ -244,7 +279,7 @@ async function refresh() {
   try {
     const previous = data.features;
     const [api, direct] = await Promise.allSettled([
-      fetch("/v1/taxis", { signal: AbortSignal.timeout(12000) }).then(async response => {
+      fetch("/v1/taxis?availability=all", { signal: AbortSignal.timeout(12000) }).then(async response => {
         if (!response.ok) throw new Error("Taxi feed unavailable");
         const feed = await response.json();
         if (!Array.isArray(feed.features) || !Array.isArray(feed.sources)) throw new Error("Invalid taxi feed");

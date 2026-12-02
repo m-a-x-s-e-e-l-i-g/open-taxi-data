@@ -1,11 +1,11 @@
 import { createHmac, randomBytes } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { addPoint, hongKongReports, inside, isCurrent, parseStamp } from "../public/assets/observations.mjs";
+import { addPoint, availabilityStates, hongKongReports, inside, isCurrent, parseStamp, withCurrentAvailability } from "../public/assets/observations.mjs";
 
 const MAX_SOURCE_BYTES = 2_000_000;
 const MAX_RESPONSE_BYTES = 4_000_000;
-const HEADERS = { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" };
+const HEADERS = { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store", "Netlify-Vary": "query=bbox|availability" };
 
 function validBounds(bounds) {
   const [west, south, east, north] = bounds;
@@ -23,12 +23,14 @@ export async function readRegistry(directory = resolve("feeds")) {
   const sources = regions.flatMap(({ region, sources }) => sources.map(source => ({ ...source, region })));
   const ids = new Set();
   for (const source of sources) {
-    const { id, name, region, bounds, url, documentation, attribution, license_url, interval_seconds, max_age_seconds, format = "geojson" } = source;
+    const { id, name, region, bounds, url, documentation, attribution, license_url, interval_seconds, max_age_seconds,
+      format = "geojson", default_availability = "unknown" } = source;
     if (!/^[a-z0-9][a-z0-9-]{1,63}$/.test(id) || ids.has(id) || !/^[A-Z]{2}(-[A-Z0-9]{1,3})?$/.test(region)
       || typeof name !== "string" || !name || typeof attribution !== "string" || !attribution
       || !Array.isArray(bounds) || !validBounds(bounds)
       || ![url, documentation, license_url].every(value => new URL(value).protocol === "https:")
       || !["geojson", "hk-taxi-fleet", "merano-taxi"].includes(format)
+      || !availabilityStates.includes(default_availability)
       || !Number.isInteger(interval_seconds) || interval_seconds < 30 || interval_seconds > 3600
       || !Number.isInteger(max_age_seconds) || max_age_seconds < interval_seconds || max_age_seconds > 3600) {
       throw new Error(`Invalid feed registry entry: ${id}`);
@@ -53,11 +55,17 @@ function* meranoReports(document, now, maxAge) {
   }
   const coordinate = value => typeof value === "string" && value.trim() ? Number(value.replace(",", ".")) : value;
   for (const [vehicleId, { state, position }] of vehicles) {
-    if (!state || !["FREE", "AVAILABLE", "OCCUPIED"].includes(state.value)) continue;
-    const vacant = ["FREE", "AVAILABLE"].includes(state.value) && isCurrent(position?.stamp, now, maxAge);
-    const pointStamp = Math.min(state.stamp, position?.stamp ?? -Infinity);
+    const stateStamp = isCurrent(state?.stamp, now, maxAge) ? state.stamp : -Infinity;
+    const pointStamp = isCurrent(position?.stamp, now, maxAge) ? position.stamp : -Infinity;
+    let availability = "unknown";
+    if (stateStamp > -Infinity) {
+      if (["FREE", "AVAILABLE"].includes(state.value)) availability = "available";
+      if (state.value === "OCCUPIED") availability = "unavailable";
+    }
+    const details = { availability };
+    if (availability !== "unknown" && stateStamp < pointStamp) details.availability_expires_at = stateStamp + maxAge;
     const pair = [coordinate(position?.value?.lon), coordinate(position?.value?.lat)];
-    yield { stamp: state.stamp, vacant, pointStamp, pair, vehicleId };
+    yield { stamp: Math.max(stateStamp, pointStamp), pointStamp, pair, vehicleId, details };
   }
 }
 
@@ -67,10 +75,10 @@ function normalize(document, source, now, motionSecret) {
   let updated = -Infinity;
   if (source.format === "hk-taxi-fleet" || source.format === "merano-taxi") {
     const reports = source.format === "hk-taxi-fleet" ? hongKongReports(document, now, maxAge) : meranoReports(document, now, maxAge);
-    for (const { stamp, vacant, pointStamp = stamp, pair, vehicleId, details = {} } of reports) {
+    for (const { stamp, pointStamp = stamp, pair, vehicleId, details } of reports) {
       if (!isCurrent(stamp, now, maxAge)) continue;
       updated = Math.max(updated, stamp);
-      if (!vacant || !isCurrent(pointStamp, now, maxAge)) continue;
+      if (!isCurrent(pointStamp, now, maxAge)) continue;
       const properties = { ...details, observed_at: pointStamp, expires_at: pointStamp + maxAge };
       if (typeof vehicleId === "string" && vehicleId.length > 0 && vehicleId.length <= 64) {
         // A short-lived token matches observations without publishing the fleet's identifier.
@@ -86,9 +94,11 @@ function normalize(document, source, now, motionSecret) {
     updated = parseStamp(document.observed_at ?? document.features[0]?.properties?.timestamp);
     for (const feature of document.features) {
       const geometry = feature?.geometry;
-      if (geometry?.type === "Point") addPoint(points, source, geometry.coordinates);
+      const reported = feature?.properties?.availability ?? source.default_availability;
+      const details = { availability: availabilityStates.includes(reported) ? reported : "unknown" };
+      if (geometry?.type === "Point") addPoint(points, source, geometry.coordinates, details);
       if (geometry?.type === "MultiPoint" && Array.isArray(geometry.coordinates)) {
-        for (const pair of geometry.coordinates) addPoint(points, source, pair);
+        for (const pair of geometry.coordinates) addPoint(points, source, pair, details);
       }
     }
   }
@@ -146,6 +156,10 @@ export function createApi(sources, { fetchImpl = fetch, clock = () => Date.now()
     const url = new URL(request.url);
     if (request.method !== "GET") return Response.json({ error: "Use GET" }, { status: 405, headers: { ...HEADERS, Allow: "GET" } });
     if (url.pathname !== "/v1/taxis") return Response.json({ error: "Unknown endpoint" }, { status: 404, headers: HEADERS });
+    const availability = url.searchParams.get("availability") ?? "available";
+    if (availability !== "all" && !availabilityStates.includes(availability)) {
+      return Response.json({ error: "Use availability=all, available, unavailable or unknown" }, { status: 400, headers: HEADERS });
+    }
     const bbox = url.searchParams.get("bbox");
     const parts = bbox?.split(",");
     const bounds = parts?.map(Number);
@@ -157,14 +171,21 @@ export function createApi(sources, { fetchImpl = fetch, clock = () => Date.now()
     const now = clock();
     const features = [];
     let firstPointExpiry = Infinity;
-    const coverage = selected.map(({ url: _url, interval_seconds: _interval, max_age_seconds: _age, format: _format, ...source }, index) => {
+    const coverage = selected.map(({ url: _url, interval_seconds: _interval, max_age_seconds: _age, format: _format,
+      default_availability: _default, ...source }, index) => {
       const data = current[index];
       const recent = data.expires > now;
       if (recent) for (const feature of data.points) {
         const pointExpiry = feature.properties.expires_at ?? data.expires;
         if (pointExpiry > now && (!bounds || inside(feature.geometry.coordinates, bounds))) {
-          features.push(feature);
-          firstPointExpiry = Math.min(firstPointExpiry, pointExpiry);
+          const point = withCurrentAvailability(feature, now);
+          // A status expiring can add a point to the result of an unknown-only query.
+          const statusExpiry = point.properties.availability_expires_at ?? Infinity;
+          firstPointExpiry = Math.min(firstPointExpiry, statusExpiry);
+          if (availability === "all" || point.properties.availability === availability) {
+            features.push(point);
+            firstPointExpiry = Math.min(firstPointExpiry, pointExpiry);
+          }
         }
       }
       return { ...source, status: recent ? data.issue ? "stale" : "fresh" : "unavailable", issue: data.issue,
@@ -178,6 +199,6 @@ export function createApi(sources, { fetchImpl = fetch, clock = () => Date.now()
     const expires = Math.min(...coverage.filter(source => source.expires_at > now).map(source => source.expires_at));
     const ttl = Math.max(0, Math.floor(Math.min(expires, firstPointExpiry, nextRefresh) - now));
     return new Response(body, { headers: { ...HEADERS, "Content-Type": "application/geo+json; charset=utf-8",
-      "Netlify-Vary": "query=bbox", "Netlify-CDN-Cache-Control": `public, s-maxage=${ttl}, durable` } });
+      "Netlify-CDN-Cache-Control": `public, s-maxage=${ttl}, durable` } });
   };
 }

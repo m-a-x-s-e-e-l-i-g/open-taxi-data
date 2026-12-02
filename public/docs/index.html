@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffcc25">
-  <meta name="description" content="Query live taxi availability with the Open Taxi Data GeoJSON API. Includes examples, response fields, and source attribution.">
+  <meta name="description" content="Query live taxi positions and reported availability with the Open Taxi Data GeoJSON API.">
   <title>API Docs · Open Taxi Data</title>
   <link rel="icon" href="/assets/cab-icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
@@ -19,7 +19,7 @@
       </a>
       <nav aria-label="Project links">
         <a href="/#live-map">Live map</a>
-        <a href="/v1/taxis">GeoJSON response</a>
+        <a href="/v1/taxis?availability=all">GeoJSON response</a>
         <a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data">GitHub</a>
       </nav>
     </div>
@@ -28,18 +28,19 @@
     <div class="hero">
       <div class="shell docs-intro">
         <h1>API docs</h1>
-        <p>Get the latest reported locations of taxis available for hire. The API returns GeoJSON, supports browser requests, and requires no API key.</p>
+        <p>Get current taxi positions and their reported availability. The API returns GeoJSON, supports browser requests, and requires no API key.</p>
       </div>
     </div>
     <div class="checkerboard" aria-hidden="true"></div>
     <div class="shell api-guide">
       <section aria-labelledby="quick-start">
         <h2 id="quick-start">Quick start</h2>
-        <p><code>GET /v1/taxis</code> returns points from all configured feeds. Add <code>bbox=west,south,east,north</code> to request just the map area you need.</p>
-        <pre><code>curl 'https://opentaxidata.org/v1/taxis'
+        <p>Use <code>GET /v1/taxis?availability=all</code> for every current position from the API feeds. Filter with <code>availability=available</code>, <code>availability=unavailable</code> or <code>availability=unknown</code>. Omitting the parameter returns available taxis for compatibility with existing clients.</p>
+        <p>Add <code>bbox=west,south,east,north</code> to limit results to your map area.</p>
+        <pre><code>curl 'https://opentaxidata.org/v1/taxis?availability=all'
 
-curl 'https://opentaxidata.org/v1/taxis?bbox=113.81,22.14,114.45,22.58'</code></pre>
-        <p>Try a live request for <a href="/v1/taxis?bbox=113.81,22.14,114.45,22.58">Hong Kong</a>, <a href="/v1/taxis?bbox=103.58,1.15,104.12,1.51">Singapore</a>, <a href="/v1/taxis?bbox=10.98,46.54,11.32,46.81">Merano</a>, or <a href="/v1/taxis">all coverage</a>.</p>
+curl 'https://opentaxidata.org/v1/taxis?bbox=113.81,22.14,114.45,22.58&amp;availability=unavailable'</code></pre>
+        <p>Try a live request for <a href="/v1/taxis?availability=all&amp;bbox=113.81,22.14,114.45,22.58">Hong Kong</a>, <a href="/v1/taxis?availability=all&amp;bbox=103.58,1.15,104.12,1.51">Singapore</a>, <a href="/v1/taxis?availability=all&amp;bbox=10.98,46.54,11.32,46.81">Merano</a>, or <a href="/v1/taxis?availability=all">all coverage</a>.</p>
         <p>Use WGS 84 longitude and latitude in decimal degrees. West must be less than east and south less than north. Split antimeridian-crossing views into two requests.</p>
       </section>
       <section aria-labelledby="response">
@@ -51,6 +52,7 @@ curl 'https://opentaxidata.org/v1/taxis?bbox=113.81,22.14,114.45,22.58'</code></
   "geometry": { "type": "Point", "coordinates": [114.17, 22.31] },
   "properties": {
     "source": "hk-amigo",
+    "availability": "unavailable",
     "observed_at": 1796230800,
     "expires_at": 1796230980,
     "taxi_type": "O",
@@ -58,12 +60,16 @@ curl 'https://opentaxidata.org/v1/taxis?bbox=113.81,22.14,114.45,22.58'</code></
     "motion_id": "example-motion-token"
   }
 }</code></pre>
-        <p>This example shows the optional fields for a Hong Kong point. Singapore points carry the source ID and use the feed timestamp.</p>
+        <p>This example shows the optional fields for a Hong Kong point. Singapore positions come from the LTA’s available-taxi feed and use its snapshot timestamp.</p>
         <dl>
           <dt><code>id</code></dt>
           <dd>Identifies a location within a feed. It changes when the coordinates change.</dd>
+          <dt><code>availability</code></dt>
+          <dd>Always present. <code>available</code> means the source reported that the taxi could be hired. <code>unavailable</code> includes occupied and out-of-service taxis with a current position. <code>unknown</code> means there is no recognised, current availability report for that position.</dd>
           <dt><code>observed_at</code> and <code>expires_at</code></dt>
           <dd>Unix seconds. Use the point values when present and the corresponding source values otherwise. Remove the point by the earlier of the point and source expiries.</dd>
+          <dt><code>availability_expires_at</code></dt>
+          <dd>Optional Unix timestamp for a status report that expires before its position. Treat availability as <code>unknown</code> after this time and keep the position until its own expiry.</dd>
           <dt><code>taxi_type</code> and <code>passenger_capacity</code></dt>
           <dd>Optional category and seat count from the publisher. Categories are <code>O</code> for ordinary, <code>P</code> for premium, and <code>W</code> for wheelchair-accessible.</dd>
           <dt><code>motion_id</code></dt>
@@ -73,7 +79,7 @@ curl 'https://opentaxidata.org/v1/taxis?bbox=113.81,22.14,114.45,22.58'</code></
       <section aria-labelledby="render">
         <h2 id="render">Render fresh points</h2>
         <p>Poll every 30–60 seconds. Provider update schedules and caching determine when coordinates actually change. Animate between reported positions only when their motion tokens match. The live map uses a short transition between those positions.</p>
-        <pre><code>const url = "https://opentaxidata.org/v1/taxis";
+        <pre><code>const url = "https://opentaxidata.org/v1/taxis?availability=all";
 
 async function loadTaxis() {
   const response = await fetch(url);
@@ -88,21 +94,26 @@ async function loadTaxis() {
       (properties.expires_at ?? Infinity) &gt; now;
   });
 
-  return { type: "FeatureCollection", features: currentPoints, sources };
+  const featuresWithCurrentAvailability = currentPoints.map(point =&gt;
+    point.properties.availability_expires_at &lt;= now
+      ? { ...point, properties: { ...point.properties, availability: "unknown" } }
+      : point
+  );
+  return { type: "FeatureCollection", features: featuresWithCurrentAvailability, sources };
 }
 
 loadTaxis().then(console.log).catch(console.error);</code></pre>
-        <p>Repeat the expiry check between requests when keeping the last snapshot on screen. Use <code>sources[].attribution</code> and <code>license_url</code> in your app.</p>
+        <p>Repeat the position and availability expiry checks between requests when keeping the last snapshot on screen. Use <code>sources[].attribution</code> and <code>license_url</code> in your app.</p>
       </section>
       <section aria-labelledby="statuses">
         <h2 id="statuses">Coverage and errors</h2>
         <ul>
-          <li><code>fresh</code> means the feed supplied a usable snapshot. An empty <code>features</code> array can mean there are no reported available taxis in the requested area.</li>
+          <li><code>fresh</code> means the feed supplied a usable snapshot. An empty <code>features</code> array can mean no taxis matched the requested area and availability filter.</li>
           <li><code>stale</code> means the last usable snapshot is still within its lifetime after an upstream failure.</li>
           <li><code>unavailable</code> means there is no usable snapshot. A source absent from <code>sources</code> has no registered coverage intersecting the request.</li>
         </ul>
         <p>A source may include an <code>issue</code> when its latest check fails. Values include <code>access-denied</code>, <code>rate-limited</code>, <code>request-failed</code>, <code>invalid-data</code>, and <code>no-recent-data</code>. See <a href="/#coverage">live coverage</a> for feed health and contribution opportunities.</p>
-        <p>Errors return JSON with an <code>error</code> field. <code>400</code> means the bounding box is invalid, <code>405</code> means you should use <code>GET</code>, and <code>413</code> means you should request a smaller area.</p>
+        <p>Errors return JSON with an <code>error</code> field. <code>400</code> means the bounding box or availability filter is invalid, <code>405</code> means you should use <code>GET</code>, and <code>413</code> means you should request a smaller area.</p>
         <p>The API covers <a href="https://data.gov.sg/datasets/d_e25662f1a062dd046453926aa284ba64/view">Singapore LTA</a>, the <a href="https://data.gov.hk/en-data/dataset/amigo-tis_41-taxi-fleet-information-amigo">Amigo</a> and <a href="https://data.gov.hk/en-data/dataset/joie-tis_43-taxi-fleet-information-joie">Joie</a> fleets in Hong Kong, and <a href="https://databrowser.opendatahub.com/dataset-overview/97a62bcb-334d-4e70-8062-61e2ad16ba50">Smart Taxi Merano</a> in Italy.</p>
         <p><a href="https://data.gov.hk/en-data/dataset/big-boss-taxi-tis_42-taxi-fleet-information-bbt">Big Boss Taxi</a> appears on the map through a direct browser request to the operator. See the <a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data#contribute-a-feed">feed submission guide</a> to add coverage.</p>
       </section>
@@ -112,30 +123,30 @@ loadTaxis().then(console.log).catch(console.error);</code></pre>
           <dt>Uber · Pickup estimates</dt>
           <dd>The public developer documentation covers pickup times, fares and ride options. We found no public feed of individual available cars. <a href="https://developer.uber.com/docs/guest-rides/guest-ride-api-build-guide/pulling-product-estimates">Uber developer docs</a></dd>
           <dt>Bolt · Fleet access</dt>
-          <dd>Bolt’s fleet API includes live driver locations and operational status for authenticated fleets. A public integration would need permission to republish available vehicle locations. <a href="https://developer.bolt.eu/fleet-integration">Bolt Fleet API</a></dd>
+          <dd>Bolt’s fleet API includes live driver locations and operational status for authenticated fleets. A public integration would need permission to republish live vehicle positions. <a href="https://developer.bolt.eu/fleet-integration">Bolt Fleet API</a></dd>
           <dt>Lime · Shared bikes and scooters</dt>
           <dd>Lime’s GBFS feed provides bike and scooter locations and availability. <a href="https://www.li.me/en-gb/about/partners/transit-portal/">Lime transit partner docs</a></dd>
         </dl>
       </section>
       <section aria-labelledby="dutch-feeds" lang="nl">
         <h2 id="dutch-feeds">Nederlandse taxibron aanmelden</h2>
-        <p>We zoeken een openbare feed met actuele locaties van beschikbare taxi’s, bijvoorbeeld van een lokale centrale. In het <a href="https://ntm.ndw.nu/publicaties?search=taxi">Register Mobiliteitsdata</a> hebben we geen passende feed gevonden. Amsterdam publiceert <a href="https://maps.amsterdam.nl/taxi/">taxistandplaatsen</a>. De <a href="https://www.ilent.nl/onderwerpen/taxi/arbeids--en-rusttijden-registreren-taxi/centrale-database-taxivervoer-cdt">Centrale Database Taxivervoer</a> is voor toezicht door de ILT.</p>
+        <p>We zoeken een openbare feed met actuele locaties van taxi’s, bijvoorbeeld van een lokale centrale. In het <a href="https://ntm.ndw.nu/publicaties?search=taxi">Register Mobiliteitsdata</a> hebben we geen passende feed gevonden. Amsterdam publiceert <a href="https://maps.amsterdam.nl/taxi/">taxistandplaatsen</a>. De <a href="https://www.ilent.nl/onderwerpen/taxi/arbeids--en-rusttijden-registreren-taxi/centrale-database-taxivervoer-cdt">Centrale Database Taxivervoer</a> is voor toezicht door de ILT.</p>
         <p>Een pilot kan beginnen met één centrale, bijvoorbeeld <a href="https://www.tcataxi.nl/en/tca-app/">TCA</a> of <a href="https://www.staxi.nl/contact/">Staxi</a> in Amsterdam, of <a href="https://rtcnv.nl/customer-service/">RTC</a> in Rotterdam.</p>
-        <p>Een koppeling heeft een HTTPS-feed nodig met tijdstempels, locaties van beschikbare voertuigen en het dekkingsgebied. GeoJSON wordt direct ondersteund. Voeg de licentie of toestemming voor openbare herpublicatie toe. Laat kentekens, chauffeurgegevens en ritgegevens weg.</p>
+        <p>Een koppeling heeft een HTTPS-feed nodig met tijdstempels, voertuigposities en het dekkingsgebied. Voeg de beschikbaarheid toe als die bekend is. GeoJSON wordt direct ondersteund. Voeg de licentie of toestemming voor openbare herpublicatie toe. Laat kentekens, chauffeurgegevens en ritgegevens weg.</p>
         <p><a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data/issues/new?title=Nederlandse%20taxibron&amp;body=Bronhouder%3A%0AGemeente%20of%20regio%3A%0AFeed%20of%20documentatie%3A%0AVerversingsinterval%3A%0ALicentie%20of%20toestemming%3A">Meld een Nederlandse bron op GitHub</a> · <a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data#contribute-a-feed">Technische specificatie</a></p>
       </section>
       <section aria-labelledby="malta-feeds">
         <h2 id="malta-feeds">Malta and Gozo</h2>
         <dl>
           <dt>eCabs · Access needed</dt>
-          <dd>The <a href="https://ecabstech.com/devdocs/ecabstech-developers.html">tenant API</a> requires a key and can filter vehicle locations by <code>IDLE</code>. Its <a href="https://ecabstech.com/devdocs/api-static.html">documented response</a> includes plates and booking fields, and the sample has no GPS timestamp. A pilot needs eCabs to confirm which cars can accept a new ride, provide position timestamps and approve republication.</dd>
+          <dd>The <a href="https://ecabstech.com/devdocs/ecabstech-developers.html">tenant API</a> requires a key and can filter vehicle locations by <code>IDLE</code>. Its <a href="https://ecabstech.com/devdocs/api-static.html">documented response</a> includes plates and booking fields, and the sample has no GPS timestamp. A pilot needs eCabs to provide position timestamps, share any reported availability and approve republication.</dd>
           <dt>Malta Taxi Licensed Association · Booked-ride tracking</dt>
           <dd>The association advertises real-time tracking for your booked taxi. We found no published availability feed. <a href="https://www.maltataxi.mt/download">Malta Taxi app</a></dd>
           <dt>Transport Malta · Stands and regulator monitoring</dt>
           <dd>The public <a href="https://geoservices.transport.gov.mt/egis">eGIS map</a> lists taxi stands. Transport Malta describes live GPS and trip status for white taxis in its <a href="https://www.transport.gov.mt/news/new-taxi-meter-system-4367">meter monitoring system</a>. We found no public vacancy feed in the <a href="https://portal.data.gov.mt/en_GB/dataset/?theme=transport">Malta Data Portal’s transport catalogue</a>.</dd>
         </dl>
-        <p>For a pilot, a fleet can publish a GeoJSON snapshot containing only currently available vehicles, with an <code>observed_at</code> timestamp, service area and a licence allowing display on the map and redistribution through the API. Omit plates, driver details, booking IDs and trip data. A fleet operating on either island can start with its own service area.</p>
-        <p><a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data/issues/new?title=Malta%20or%20Gozo%20live%20taxi%20feed&amp;body=Publisher%3A%0AService%20area%3A%0APublic%20feed%20or%20documentation%3A%0AHow%20availability%20is%20defined%3A%0AGPS%20timestamp%20and%20update%20interval%3A%0AReuse%20licence%20or%20permission%3A">Submit a Malta or Gozo feed</a> · <a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data#contribute-a-feed">Feed specification</a></p>
+        <p>For a pilot, a fleet on either island can share current vehicle positions across its service area, with an <code>observed_at</code> timestamp, availability where known and a licence allowing display and redistribution. Omit plates, driver details, booking IDs and trip data.</p>
+        <p><a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data/issues/new?title=Malta%20or%20Gozo%20live%20taxi%20feed&amp;body=Publisher%3A%0AService%20area%3A%0APublic%20feed%20or%20documentation%3A%0AAvailability%20field%20if%20reported%3A%0AGPS%20timestamp%20and%20update%20interval%3A%0AReuse%20licence%20or%20permission%3A">Submit a Malta or Gozo feed</a> · <a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data#contribute-a-feed">Feed specification</a></p>
       </section>
       <section aria-labelledby="german-feeds" lang="de">
         <h2 id="german-feeds">Live-Taxidaten für Deutschland</h2>
@@ -148,8 +159,8 @@ loadTaxis().then(console.log).catch(console.error);</code></pre>
           <dd><a href="https://mobilithek.info/offers/593420086297911296">Taxi Twiehaus</a> listet Fahrzeugverfügbarkeit und Auslastung als JSON mit Aktualisierung bei Bedarf. Der Anbieter muss den Zugriff freigeben.</dd>
         </dl>
         <p>Der Abruf über die Mobilithek ist an eine Registrierung und bestimmte Verwendungszwecke gebunden. Für einen Pilotbetrieb benötigen wir eine Bestätigung, dass der Feed auf der öffentlichen Karte und über die GeoJSON-API weitergegeben werden darf. <a href="https://www.gesetze-im-internet.de/mdv/__5.html">MDV § 5</a> · <a href="https://www.gesetze-im-internet.de/mdv/__7.html">MDV § 7</a></p>
-        <p>Eine Taxizentrale kann einen GeoJSON-Feed mit den Positionen aktuell verfügbarer Taxis, einem Beobachtungszeitstempel und dem Bediengebiet direkt bereitstellen. Fahrzeugkennungen, Kennzeichen, Fahrer- und Fahrtdaten bleiben beim Betreiber.</p>
-        <p><a href="mailto:info@taxi-dortmund.de?subject=Pilotprojekt%20f%C3%BCr%20Live-Taxidaten%20in%20Dortmund&amp;body=Guten%20Tag%2C%0A%0Af%C3%BCr%20Open%20Taxi%20Data%20(https%3A%2F%2Fopentaxidata.org)%20m%C3%B6chten%20wir%20mit%20Taxi%20Dortmund%20eG%20pr%C3%BCfen%2C%20ob%20sich%20aktuell%20verf%C3%BCgbare%20Taxis%20in%20Dortmund%20auf%20der%20%C3%B6ffentlichen%20Karte%20und%20in%20unserer%20GeoJSON-API%20anzeigen%20lassen.%20In%20der%20Mobilithek%20finden%20wir%20Ihr%20dynamisches%20Angebot%20636910977297584128.%0A%0AK%C3%B6nnen%20Sie%20uns%20ein%20Beispiel%20ohne%20personenbezogene%20Daten%20und%20die%20genauen%20Nutzungsbedingungen%20zusenden%3F%20Wir%20ben%C3%B6tigen%20nur%20die%20Koordinaten%20verf%C3%BCgbarer%20Taxis%2C%20den%20Zeitpunkt%20der%20Positionsmessung%20und%20das%20Aktualisierungsintervall.%20W%C3%A4re%20die%20Ver%C3%B6ffentlichung%20%C3%BCber%20die%20Karte%20und%20die%20%C3%B6ffentliche%20API%20m%C3%B6glich%2C%20etwa%20%C3%BCber%20einen%20separaten%20Feed%20ohne%20Fahrzeugkennungen%3F%0A%0AVielen%20Dank">Pilot bei Taxi Dortmund eG anfragen</a> · <a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data/issues/new?title=Deutscher%20Live-Taxi-Feed&amp;body=Anbieter%20und%20Gebiet%0A%0AFeed%20oder%20Dokumentation%0A%0AVerf%C3%BCgbarkeitsstatus%20und%20Zeitstempel%0A%0ALizenz%20oder%20Freigabe%20f%C3%BCr%20Karte%20und%20API">Deutsche Taxiquelle melden</a></p>
+        <p>Eine Taxizentrale kann einen GeoJSON-Feed mit den aktuellen Taxipositionen, einem Beobachtungszeitstempel und dem Bediengebiet direkt bereitstellen. Wenn bekannt, kann auch der Verfügbarkeitsstatus mitgeliefert werden. Fahrzeugkennungen, Kennzeichen, Fahrer- und Fahrtdaten bleiben beim Betreiber.</p>
+        <p><a href="mailto:info@taxi-dortmund.de?subject=Pilotprojekt%20f%C3%BCr%20Live-Taxidaten%20in%20Dortmund&amp;body=Guten%20Tag%2C%0A%0Af%C3%BCr%20Open%20Taxi%20Data%20(https%3A%2F%2Fopentaxidata.org)%20m%C3%B6chten%20wir%20mit%20Taxi%20Dortmund%20eG%20pr%C3%BCfen%2C%20ob%20sich%20aktuelle%20Taxipositionen%20in%20Dortmund%20auf%20der%20%C3%B6ffentlichen%20Karte%20und%20in%20unserer%20GeoJSON-API%20anzeigen%20lassen.%20In%20der%20Mobilithek%20finden%20wir%20Ihr%20dynamisches%20Angebot%20636910977297584128.%0A%0AK%C3%B6nnen%20Sie%20uns%20ein%20Beispiel%20ohne%20personenbezogene%20Daten%20und%20die%20genauen%20Nutzungsbedingungen%20zusenden%3F%20Wir%20ben%C3%B6tigen%20die%20Taxipositionen%2C%20wenn%20bekannt%20den%20Verf%C3%BCgbarkeitsstatus%2C%20den%20Zeitpunkt%20der%20Positionsmessung%20und%20das%20Aktualisierungsintervall.%20W%C3%A4re%20die%20Ver%C3%B6ffentlichung%20%C3%BCber%20die%20Karte%20und%20die%20%C3%B6ffentliche%20API%20m%C3%B6glich%2C%20etwa%20%C3%BCber%20einen%20separaten%20Feed%20ohne%20Fahrzeugkennungen%3F%0A%0AVielen%20Dank">Pilot bei Taxi Dortmund eG anfragen</a> · <a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data/issues/new?title=Deutscher%20Live-Taxi-Feed&amp;body=Anbieter%20und%20Gebiet%0A%0AFeed%20oder%20Dokumentation%0A%0AZeitstempel%20und%20Verf%C3%BCgbarkeitsstatus%20falls%20bekannt%0A%0ALizenz%20oder%20Freigabe%20f%C3%BCr%20Karte%20und%20API">Deutsche Taxiquelle melden</a></p>
       </section>
       <section aria-labelledby="uk-feeds">
         <h2 id="uk-feeds">United Kingdom</h2>
@@ -163,8 +174,8 @@ loadTaxis().then(console.log).catch(console.error);</code></pre>
           <dt>Government data · Licensing and ranks</dt>
           <dd>The <a href="https://findtransportdata.dft.gov.uk/browse?q=taxi">DfT catalogue’s taxi search</a> returned licensing records, vehicle counts and an ANPR project. <a href="https://tfl.gov.uk/info-for/taxis-and-private-hire/taxi-ranks">TfL publishes rank locations</a>, and <a href="https://www.data.gov.uk/dataset/04f4f410-f736-4d11-906d-461cd0f262df/licensed-taxi-vehicles">Northern Ireland publishes licensed vehicle counts</a>.</dd>
         </dl>
-        <p>A pilot can start with one fleet or licensing area. We need an HTTPS GeoJSON feed of vehicles currently available for hire, a position timestamp, the refresh interval, the service area and permission for both the public map and API. The feed should omit registration plates, driver identifiers, contact details and bookings.</p>
-        <p><a href="mailto:admin@taxiradar247.com?subject=Pilot%20feed%20for%20available%20UK%20taxis&amp;body=Hello%20TaxiRadar247%20team%2C%0A%0AI%E2%80%99m%20working%20on%20Open%20Taxi%20Data%20(https%3A%2F%2Fopentaxidata.org)%2C%20a%20public%20map%20and%20GeoJSON%20API%20for%20taxis%20available%20for%20hire.%20Your%20app%20already%20shows%20available%20drivers.%20Would%20you%20consider%20publishing%20a%20small%20pilot%20feed%20for%20one%20UK%20service%20area%3F%0A%0AWe%E2%80%99d%20need%20recent%20coordinates%20only%20for%20drivers%20who%20can%20accept%20a%20new%20ride%20and%20have%20opted%20into%20public%20sharing%2C%20a%20GPS%20observation%20timestamp%2C%20the%20refresh%20interval%20and%20the%20service%20area.%20Please%20omit%20vehicle%20registrations%2C%20driver%20identifiers%2C%20contact%20details%20and%20bookings.%20Could%20you%20share%20a%20sample%20and%20confirm%20whether%20we%20may%20display%20the%20locations%20on%20the%20public%20map%20and%20redistribute%20them%20through%20our%20API%3F%0A%0AThank%20you">Draft a pilot request to TaxiRadar247</a> · <a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data/issues/new?title=UK%20live%20taxi%20feed&amp;body=Operator%20and%20UK%20service%20area%0A%0AFeed%20URL%20or%20documentation%0A%0AHow%20availability%20is%20defined%0A%0AGPS%20timestamp%20and%20update%20interval%0A%0ALicence%20or%20permission%20for%20public%20map%20and%20API">Submit a UK feed</a> · <a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data#contribute-a-feed">Feed specification</a></p>
+        <p>A pilot can start with one fleet or licensing area. We need an HTTPS GeoJSON feed of current taxi positions, availability where known, the refresh interval, the service area and permission for both the public map and API. The feed should omit registration plates, driver identifiers, contact details and bookings.</p>
+        <p><a href="mailto:admin@taxiradar247.com?subject=Pilot%20feed%20for%20live%20UK%20taxi%20positions&amp;body=Hello%20TaxiRadar247%20team%2C%0A%0AI%E2%80%99m%20working%20on%20Open%20Taxi%20Data%20(https%3A%2F%2Fopentaxidata.org)%2C%20a%20public%20map%20and%20GeoJSON%20API%20for%20live%20taxi%20positions.%20Your%20app%20already%20shows%20available%20drivers.%20Would%20you%20consider%20publishing%20a%20small%20pilot%20feed%20for%20one%20UK%20service%20area%3F%0A%0AWe%E2%80%99d%20need%20recent%20coordinates%20for%20drivers%20who%20have%20opted%20into%20public%20sharing%2C%20their%20availability%20where%20known%2C%20a%20GPS%20observation%20timestamp%2C%20the%20refresh%20interval%20and%20the%20service%20area.%20Please%20omit%20vehicle%20registrations%2C%20driver%20identifiers%2C%20contact%20details%20and%20bookings.%20Could%20you%20share%20a%20sample%20and%20confirm%20whether%20we%20may%20display%20the%20locations%20on%20the%20public%20map%20and%20redistribute%20them%20through%20our%20API%3F%0A%0AThank%20you">Draft a pilot request to TaxiRadar247</a> · <a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data/issues/new?title=UK%20live%20taxi%20feed&amp;body=Operator%20and%20UK%20service%20area%0A%0AFeed%20URL%20or%20documentation%0A%0AAvailability%20field%20if%20reported%0A%0AGPS%20timestamp%20and%20update%20interval%0A%0ALicence%20or%20permission%20for%20public%20map%20and%20API">Submit a UK feed</a> · <a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data#contribute-a-feed">Feed specification</a></p>
       </section>
       <section aria-labelledby="nyc-feeds">
         <h2 id="nyc-feeds">New York City</h2>
@@ -174,15 +185,15 @@ loadTaxis().then(console.log).catch(console.error);</code></pre>
           <dt>Licensed dispatch · Live locations</dt>
           <dd><a href="https://codelibrary.amlegal.com/codes/newyorkcity/latest/NYCrules/0-0-0-106897">NYC’s taxi technology rules</a> provide for licensed e-hail and accessible-dispatch providers to query nearby available cabs and receive real-time GPS and meter status. TLC lists <a href="https://www.nyc.gov/site/tlc/passengers/find-an-accessible-ride.page">Arro, Curb and Myle</a> for accessible e-hail.</dd>
           <dt>Curb Flow · Pilot lead</dt>
-          <dd>Curb connects riders with <a href="https://www.gocurb.com/cities/new-york-city">yellow and green taxis in NYC</a> and offers <a href="https://www.gocurb.com/curb-flow">partner integrations</a>. We’re looking for an export of available vehicles with permission for public display and API redistribution.</dd>
+          <dd>Curb connects riders with <a href="https://www.gocurb.com/cities/new-york-city">yellow and green taxis in NYC</a> and offers <a href="https://www.gocurb.com/curb-flow">partner integrations</a>. We’re looking for an export of current taxi positions with permission for public display and API redistribution.</dd>
         </dl>
-        <p>A pilot can start with one fleet or borough. A usable feed needs timestamped locations for taxis currently available for hire, an update interval and a service area. The export should omit driver information, vehicle identifiers and trip details.</p>
+        <p>A pilot can start with one fleet or borough. A usable feed needs timestamped taxi positions, an update interval and a service area. Include availability where known and omit driver information, vehicle identifiers and trip details.</p>
         <details>
           <summary>Draft a pilot request for Curb</summary>
-          <p>Hi Curb team, Open Taxi Data is a public map and GeoJSON API for taxis available for hire. Would you consider a small NYC pilot covering one fleet or borough? We’re looking for the latest GPS position and observation time for participating yellow or green taxis that are free to accept a new ride. Could you share a sample with no driver, vehicle or trip identifiers, tell us how often it updates, and confirm whether we can publish those locations on the map and through the public API?</p>
+          <p>Hi Curb team, Open Taxi Data is a public map and GeoJSON API for live taxi locations. Would you consider a small NYC pilot covering one fleet or borough? We’re looking for the latest GPS position, observation time and availability where known for participating yellow or green taxis. Could you share a sample with no driver, vehicle or trip identifiers, tell us how often it updates, and confirm whether we can publish those locations on the map and through the public API?</p>
           <p><a href="https://www.gocurb.com/curb-business-inquiry">Curb business inquiry</a></p>
         </details>
-        <p><a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data/issues/new?title=New%20York%20City%20live%20taxi%20feed&amp;body=Provider%20and%20service%20area%0A%0AFeed%20URL%20or%20documentation%0A%0AHow%20available%20taxis%20are%20identified%0A%0AGPS%20timestamp%20and%20update%20interval%0A%0ALicence%20or%20permission%20for%20public%20map%20and%20API">Submit an NYC feed</a> · <a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data#contribute-a-feed">Feed specification</a></p>
+        <p><a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data/issues/new?title=New%20York%20City%20live%20taxi%20feed&amp;body=Provider%20and%20service%20area%0A%0AFeed%20URL%20or%20documentation%0A%0AAvailability%20field%20if%20reported%0A%0AGPS%20timestamp%20and%20update%20interval%0A%0ALicence%20or%20permission%20for%20public%20map%20and%20API">Submit an NYC feed</a> · <a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data#contribute-a-feed">Feed specification</a></p>
       </section>
       <section aria-labelledby="turkiye-feeds">
         <h2 id="turkiye-feeds">Türkiye</h2>
@@ -190,45 +201,45 @@ loadTaxis().then(console.log).catch(console.error);</code></pre>
           <dt>BiTaksi · Fleet pilot lead</dt>
           <dd><a href="https://bitaksi.com/">BiTaksi</a> connects riders with nearby taxis through its app. We found no published feed of individual available vehicles. An İstanbul pilot could start with a local taxi cooperative or a feed approved by BiTaksi.</dd>
           <dt>İzmir open data · Taxi stands</dt>
-          <dd><a href="https://acikveri.bizizmir.com/dataset/taksi-durak-bilgileri">İzmir’s public dataset</a> gives the locations of taxi stands. A live fleet feed would need each vehicle’s latest GPS observation and availability status.</dd>
+          <dd><a href="https://acikveri.bizizmir.com/dataset/taksi-durak-bilgileri">İzmir’s public dataset</a> gives the locations of taxi stands. A live fleet feed would need each vehicle’s latest GPS observation, with availability where known.</dd>
         </dl>
-        <p><a href="https://bitaksi.com/en/contact">Contact BiTaksi</a> · <a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data/issues/new?title=T%C3%BCrkiye%20live%20taxi%20feed&amp;body=Operator%20and%20service%20area%0A%0AFeed%20URL%20or%20documentation%0A%0AHow%20available%20taxis%20are%20identified%0A%0AGPS%20timestamp%20and%20update%20interval%0A%0ALicence%20or%20permission%20for%20public%20map%20and%20API">Submit a Türkiye feed</a></p>
+        <p><a href="https://bitaksi.com/en/contact">Contact BiTaksi</a> · <a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data/issues/new?title=T%C3%BCrkiye%20live%20taxi%20feed&amp;body=Operator%20and%20service%20area%0A%0AFeed%20URL%20or%20documentation%0A%0AAvailability%20field%20if%20reported%0A%0AGPS%20timestamp%20and%20update%20interval%0A%0ALicence%20or%20permission%20for%20public%20map%20and%20API">Submit a Türkiye feed</a></p>
       </section>
       <section aria-labelledby="india-feeds">
         <h2 id="india-feeds">India</h2>
         <dl>
           <dt>Namma Yatri · Live aggregate data</dt>
-          <dd>Its <a href="https://nammayatri.in/open/">public dashboard</a> shows live counts of online drivers and ongoing trips. A Bengaluru pilot would need a separate, opt-in export of individual taxis ready to accept rides.</dd>
+          <dd>Its <a href="https://nammayatri.in/open/">public dashboard</a> shows live counts of online drivers and ongoing trips. A Bengaluru pilot would need a separate, opt-in export of individual taxi positions.</dd>
           <dt>ONDC and Ola · Booking integrations</dt>
           <dd><a href="https://www.ondc.org/pages/shared-mobility.html">ONDC</a> publishes a mobility protocol for participating services. <a href="https://developers.olacabs.com/docs/ride-estimate">Ola’s partner API</a> documents ride categories, pickup estimates and fares. We found no public taxi-position feed through either route.</dd>
         </dl>
-        <p><a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data/issues/new?title=India%20live%20taxi%20feed&amp;body=Operator%20and%20service%20area%0A%0AFeed%20URL%20or%20documentation%0A%0AHow%20available%20taxis%20are%20identified%0A%0AGPS%20timestamp%20and%20update%20interval%0A%0ALicence%20or%20permission%20for%20public%20map%20and%20API">Submit an India feed</a> · <a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data#contribute-a-feed">Feed specification</a></p>
+        <p><a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data/issues/new?title=India%20live%20taxi%20feed&amp;body=Operator%20and%20service%20area%0A%0AFeed%20URL%20or%20documentation%0A%0AAvailability%20field%20if%20reported%0A%0AGPS%20timestamp%20and%20update%20interval%0A%0ALicence%20or%20permission%20for%20public%20map%20and%20API">Submit an India feed</a> · <a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data#contribute-a-feed">Feed specification</a></p>
       </section>
       <section aria-labelledby="russia-feeds">
         <h2 id="russia-feeds">Russia</h2>
         <dl>
           <dt>TaxiMaster · Dispatch API</dt>
-          <dd><a href="https://help.taximaster.ru/TM_API">TaxiMaster’s operator API</a> documents timestamped GPS positions and a search for free vehicles. It requires operator credentials. A fleet pilot would need an approved export with real GPS observations for available taxis.</dd>
+          <dd><a href="https://help.taximaster.ru/TM_API">TaxiMaster’s operator API</a> documents timestamped GPS positions and a search for free vehicles. It requires operator credentials. A fleet pilot would need an approved export with current taxi positions.</dd>
           <dt>Yandex Taxi and FGIS Taxi · Fleet access and licensing</dt>
           <dd><a href="https://fleet.yandex.ru/docs/api/en">Yandex Taxi’s fleet API</a> is for service partners. The <a href="https://www.mintrans.gov.ru/activities/94/7/366">Ministry of Transport’s FGIS Taxi</a> publishes regional registration records. We found no public availability feed from either source.</dd>
         </dl>
-        <p><a href="https://www.taximaster.ru/contacts/">Contact TaxiMaster</a> · <a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data/issues/new?title=Russia%20live%20taxi%20feed&amp;body=Operator%20and%20service%20area%0A%0AFeed%20URL%20or%20documentation%0A%0AHow%20available%20taxis%20are%20identified%0A%0AGPS%20timestamp%20and%20update%20interval%0A%0ALicence%20or%20permission%20for%20public%20map%20and%20API">Submit a Russia feed</a></p>
+        <p><a href="https://www.taximaster.ru/contacts/">Contact TaxiMaster</a> · <a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data/issues/new?title=Russia%20live%20taxi%20feed&amp;body=Operator%20and%20service%20area%0A%0AFeed%20URL%20or%20documentation%0A%0AAvailability%20field%20if%20reported%0A%0AGPS%20timestamp%20and%20update%20interval%0A%0ALicence%20or%20permission%20for%20public%20map%20and%20API">Submit a Russia feed</a></p>
       </section>
       <section aria-labelledby="dc-feeds">
         <h2 id="dc-feeds">Washington, D.C.</h2>
         <p>DFHV announced <a href="https://dfhv.dc.gov/release/dc-launches-technology-provide-real-time-transportation-information">Where Are the Taxis</a> as a real-time availability API for registered developers. The current <a href="https://dfhv-api-documentation.terraiq.io/api-details#api=dfhv-api-prod">DFHV production reference</a> documents submissions of taxi locations and availability, plus trip reads. We found no published operation for reading available vehicle locations in that reference. A pilot needs DFHV to confirm access and public reuse.</p>
-        <p><a href="mailto:dfhv.datahubsupport@dc.gov?subject=Washington%2C%20D.C.%20public%20taxi%20availability&amp;body=Hello%20DFHV%20data%20team%2C%0A%0AOpen%20Taxi%20Data%20(https%3A%2F%2Fopentaxidata.org)%20publishes%20a%20public%20map%20and%20GeoJSON%20API%20of%20taxis%20available%20for%20hire.%20Is%20the%20Where%20Are%20the%20Taxis%20availability%20API%20still%20available%20to%20external%20developers%2C%20or%20is%20there%20a%20current%20option%20for%20a%20small%20pilot%20with%20licensed%20D.C.%20taxis%3F%0A%0AWe%20would%20use%20only%20recent%20GPS%20positions%20and%20observation%20timestamps%20for%20vehicles%20that%20can%20accept%20a%20new%20ride.%20We%20do%20not%20need%20vehicle%20or%20driver%20IDs%2C%20bookings%2C%20passengers%20or%20trip%20history.%20Could%20you%20share%20a%20sample%20and%20confirm%20whether%20the%20locations%20may%20be%20published%20on%20a%20public%20map%20and%20redistributed%20through%20an%20API%3F%0A%0AThank%20you">Draft an availability request to DFHV</a></p>
+        <p><a href="mailto:dfhv.datahubsupport@dc.gov?subject=Washington%2C%20D.C.%20public%20taxi%20availability&amp;body=Hello%20DFHV%20data%20team%2C%0A%0AOpen%20Taxi%20Data%20(https%3A%2F%2Fopentaxidata.org)%20publishes%20a%20public%20map%20and%20GeoJSON%20API%20of%20live%20taxi%20positions.%20Is%20the%20Where%20Are%20the%20Taxis%20availability%20API%20still%20available%20to%20external%20developers%2C%20or%20is%20there%20a%20current%20option%20for%20a%20small%20pilot%20with%20licensed%20D.C.%20taxis%3F%0A%0AWe%20would%20use%20recent%20GPS%20positions%2C%20observation%20timestamps%20and%20reported%20availability%20where%20known.%20We%20do%20not%20need%20vehicle%20or%20driver%20IDs%2C%20bookings%2C%20passengers%20or%20trip%20history.%20Could%20you%20share%20a%20sample%20and%20confirm%20whether%20the%20locations%20may%20be%20published%20on%20a%20public%20map%20and%20redistributed%20through%20an%20API%3F%0A%0AThank%20you">Draft an availability request to DFHV</a></p>
       </section>
       <section aria-labelledby="taiwan-feeds">
         <h2 id="taiwan-feeds">Taiwan</h2>
-        <p><a href="https://www.taiwantaxi.com.tw/Article?fid=4&amp;sid=10600&amp;tid=10601">Taiwan Taxi offers real-time GPS data</a>. Its <a href="https://www.taiwantaxi.com.tw/Article?fid=5&amp;sid=62&amp;tid=1222">dispatch system tracks whether taxis are vacant or occupied</a>. A Taipei pilot would need a public export of taxis ready to accept rides and permission for map display and API redistribution.</p>
+        <p><a href="https://www.taiwantaxi.com.tw/Article?fid=4&amp;sid=10600&amp;tid=10601">Taiwan Taxi offers real-time GPS data</a>. Its <a href="https://www.taiwantaxi.com.tw/Article?fid=5&amp;sid=62&amp;tid=1222">dispatch system tracks whether taxis are vacant or occupied</a>. A Taipei pilot would need a public export of current taxi positions and permission for map display and API redistribution.</p>
         <p><a href="https://events.taiwantaxi.com.tw/collab-38916">Taiwan Taxi partnership enquiries</a></p>
       </section>
       <section aria-labelledby="publish-a-feed">
         <h2 id="publish-a-feed">Publish a live feed</h2>
-        <p>Provide a public HTTPS GeoJSON feed with current positions of available taxis, an observation timestamp and clear reuse terms. Share the service area, refresh interval, attribution and documentation. Omit driver, vehicle and trip identifiers from the export.</p>
+        <p>Provide a public HTTPS GeoJSON feed with current taxi positions, an observation timestamp and clear reuse terms. Include <code>properties.availability</code> where known. Share the service area, refresh interval, attribution and documentation. Omit driver, vehicle and trip identifiers from the export.</p>
         <p>After adding your local registry entry, run <code>npm run check:feeds -- YOUR_FEED_ID</code> from the repository. It reports whether the API can read the feed and how many current positions pass its checks.</p>
-        <p><a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data/issues/new?title=Propose%20a%20live%20taxi%20feed&amp;body=Publisher%20and%20service%20area%0A%0AFeed%20URL%20or%20documentation%0A%0AHow%20the%20feed%20identifies%20available%20taxis%0A%0AGPS%20timestamp%20and%20update%20interval%0A%0ALicence%20or%20permission%20for%20public%20map%20and%20API">Suggest a feed</a> · <a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data#contribute-a-feed">Registry and feed instructions</a></p>
+        <p><a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data/issues/new?title=Propose%20a%20live%20taxi%20feed&amp;body=Publisher%20and%20service%20area%0A%0AFeed%20URL%20or%20documentation%0A%0AAvailability%20field%20if%20reported%0A%0AGPS%20timestamp%20and%20update%20interval%0A%0ALicence%20or%20permission%20for%20public%20map%20and%20API">Suggest a feed</a> · <a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data#contribute-a-feed">Registry and feed instructions</a></p>
       </section>
       <section aria-labelledby="restricted-feeds">
         <h2 id="restricted-feeds">Live data with restricted access</h2>

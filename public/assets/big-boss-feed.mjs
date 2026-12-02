@@ -16,9 +16,9 @@ let snapshot = { source: { ...source, status: "unavailable", observed_at: null, 
 export function bigBossSnapshot(document, now) {
   let observed = -Infinity;
   const points = new Map();
-  for (const { stamp, vacant, pair, details } of hongKongReports(document, now, maxAge)) {
+  for (const { stamp, pair, details } of hongKongReports(document, now, maxAge)) {
     observed = Math.max(observed, stamp);
-    if (vacant) addPoint(points, source, pair, details);
+    addPoint(points, source, pair, details);
   }
   if (!Number.isFinite(observed)) return null;
   return {

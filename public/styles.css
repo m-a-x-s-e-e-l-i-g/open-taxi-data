@@ -152,6 +152,56 @@ h1 { margin-top: .5rem; font-size: clamp(3.35rem, 8.5vw, 7.5rem); line-height: .
 #inspect-taxi { cursor: pointer; }
 #inspect-taxi:disabled { display: none; }
 
+#taxi-filter {
+  --taxi-available: #31c47a;
+  --taxi-unavailable: #ff9a48;
+  --taxi-unknown: #9da9b7;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  min-width: 0;
+  margin-bottom: .75rem;
+  border: 0;
+  padding: 0;
+}
+
+#taxi-filter legend {
+  padding: 0;
+  margin-bottom: .35rem;
+  font-size: .8125rem;
+  font-weight: 700;
+}
+
+#taxi-filter label { position: relative; }
+#taxi-filter input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+#taxi-filter span {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: 2.5rem;
+  padding: .3rem .6rem;
+  border: 1px solid var(--ink);
+  border-radius: .2rem;
+  font-size: .875rem;
+  cursor: pointer;
+}
+
+#taxi-filter input:checked + span { background: var(--ink); color: var(--paper); }
+#taxi-filter input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
+#taxi-filter span::before {
+  content: "";
+  width: .6rem;
+  height: .6rem;
+  border-radius: 50%;
+  background: var(--marker);
+  box-shadow: 0 0 0 1px #342811;
+}
+
+#taxi-filter input[value="all"] + span::before { display: none; }
+#taxi-filter input[value="available"] + span { --marker: var(--taxi-available); }
+#taxi-filter input[value="unavailable"] + span { --marker: var(--taxi-unavailable); }
+#taxi-filter input[value="unknown"] + span { --marker: var(--taxi-unknown); }
+
 #map {
   height: min(68dvh, 48rem);
   min-height: 23rem;
@@ -207,6 +257,8 @@ h1 { margin-top: .5rem; font-size: clamp(3.35rem, 8.5vw, 7.5rem); line-height: .
   font: 800 clamp(3.2rem, 6vw, 4.9rem)/.95 var(--display);
   font-variant-numeric: tabular-nums;
 }
+
+.meter-detail { display: block; margin-top: .5rem; color: var(--paper); font-size: .875rem; }
 
 .coverage-panel h3 { font-size: 1.55rem; line-height: 1; letter-spacing: .035em; scroll-margin-top: 1rem; }
 .coverage-feeds { grid-area: feeds; min-width: 0; }

@@ -8,13 +8,15 @@ const issueLabels = new Map([
   ["no-recent-data", "Provider has no recent reports"]
 ]);
 
-export function coverageStatus(source, count, now) {
+export function coverageStatus(source, { total, available }, now) {
   const state = source.status === "unavailable" || !(source.expires_at > now) ? "offline"
     : source.status === "stale" ? "delayed" : "live";
   const label = { live: "Live", delayed: "Delayed", offline: "Offline" }[state];
   const detail = [];
   if (state !== "live") detail.push(issueLabels.get(source.issue) ?? "No recent data");
-  if (state !== "offline") detail.push(`${count.toLocaleString()} ${state === "live" ? "available" : "last reported available"}`);
+  if (state !== "offline") {
+    detail.push(`${total.toLocaleString()} ${state === "live" ? "tracked" : "last reported"} · ${available.toLocaleString()} available`);
+  }
   if (Number.isFinite(source.observed_at)) {
     const stamp = new Date(source.observed_at * 1000);
     const time = stamp.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" });
