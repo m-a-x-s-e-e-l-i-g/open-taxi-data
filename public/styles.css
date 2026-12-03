@@ -320,6 +320,20 @@ h1 { margin-top: .5rem; font-size: clamp(3.35rem, 8.5vw, 7.5rem); line-height: .
 .contribute { color: var(--yellow); }
 .contribute:hover { text-decoration-thickness: 2px; }
 
+.about {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 1.15rem clamp(1.5rem, 5vw, 4rem);
+  padding-block: clamp(1.5rem, 4vw, 3rem) clamp(2.5rem, 6vw, 5rem);
+  border-top: 2px solid var(--ink);
+}
+
+.about h2 { max-width: 13ch; font-size: clamp(2.6rem, 6vw, 5rem); line-height: .96; }
+.about h3 { margin-top: 1.5rem; font-size: 1.65rem; line-height: 1.1; }
+.about-copy { max-width: 64ch; }
+.about-copy > * + * { margin-top: .75rem; }
+.about a { font-weight: 700; }
+
 .docs-intro { padding-block: clamp(1.75rem, 5vw, 4rem); }
 .docs-intro p { margin-top: .75rem; max-width: 62ch; }
 .api-guide { max-width: 52rem; padding-block: 1.75rem 4rem; }

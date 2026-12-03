@@ -1,0 +1,24 @@
+# Open Taxi Data
+
+> Open Taxi Data brings live taxi positions and reported availability from participating fleets and transport agencies together on one map and through one public GeoJSON API.
+
+Use the API for current positions and feed status. The map and directory describe coverage. Coverage depends on which publishers share a usable feed.
+
+Request `GET /v1/taxis?availability=all` for all reported positions or set `availability=available` for taxis reported as available. Add `bbox=west,south,east,north` in WGS 84 decimal degrees to limit the response to a map area. The API requires no key and returns GeoJSON point coordinates in longitude, latitude order.
+
+Each point identifies its publisher through `properties.source`. Look up that ID in `sources` for feed health, observation and expiry times, attribution, and the publisher’s reuse terms. Expired positions should be dropped. A taxi with `unknown` availability has no current usable availability report.
+
+## Map and coverage
+
+The API has registered feeds for Hong Kong, Singapore, and Merano, Italy. The browser map also reads Hong Kong’s Big Boss Taxi feed directly.
+
+- [Live taxi map and availability filters](https://opentaxidata.org/#live-map)
+- [Live feed coverage and health](https://opentaxidata.org/#coverage)
+- [Taxi app and provider directory by region](https://opentaxidata.org/providers/)
+
+## API and source feeds
+
+- [Live positions and source status in GeoJSON](https://opentaxidata.org/v1/taxis?availability=all)
+- [API request examples, filters, and response fields](https://opentaxidata.org/docs/)
+- [Original publisher feeds, attribution, and reuse terms](https://opentaxidata.org/docs/#public-feeds)
+- [Requirements for publishing a live taxi feed](https://opentaxidata.org/docs/#publish-a-feed)

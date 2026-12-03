@@ -12,6 +12,7 @@ const contentTypes = new Map([
   [".svg", "image/svg+xml"],
   [".woff2", "font/woff2"],
   [".txt", "text/plain; charset=utf-8"],
+  [".xml", "application/xml; charset=utf-8"],
 ]);
 const port = Number(process.env.PORT ?? 8787);
 
@@ -20,7 +21,8 @@ async function publicResponse(request) {
   if (request.method !== "GET") return;
   const page = ["/", "/docs/", "/providers/"].find(route => pathname === route || pathname === route.slice(0, -1));
   const path = page ? `${page}index.html` : pathname;
-  if (!["/index.html", "/docs/index.html", "/providers/index.html", "/styles.css"].includes(path)
+  if (!["/index.html", "/docs/index.html", "/providers/index.html", "/styles.css",
+    "/robots.txt", "/sitemap.xml", "/llms.txt"].includes(path)
     && !/^\/assets\/[a-z0-9][a-z0-9.-]*$/i.test(path)) return;
   const type = contentTypes.get(extname(path));
   if (!type) return;

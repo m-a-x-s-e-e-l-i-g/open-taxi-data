@@ -4,8 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffcc25">
-  <meta name="description" content="Live taxi positions and reported availability from open feeds, with a public GeoJSON API.">
-  <title>Open Taxi Data</title>
+  <meta name="description" content="Find live taxi locations and see reported availability from multiple fleets on one map. Get live taxi data through a public GeoJSON API.">
+  <title>Live Taxi Map &amp; GeoJSON API | Open Taxi Data</title>
+  <link rel="canonical" href="https://opentaxidata.org/">
   <link rel="icon" href="/assets/cab-icon.svg" type="image/svg+xml">
   <link rel="preload" href="/assets/barlow-condensed-800.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.1/dist/maplibre-gl.css">
@@ -23,6 +24,7 @@
         <a href="#coverage">Coverage</a>
         <a href="/providers/">Taxi apps</a>
         <a href="/docs/">API docs</a>
+        <a href="#about">About</a>
         <a href="https://github.com/m-a-x-s-e-e-l-i-g/open-taxi-data">GitHub</a>
       </nav>
     </div>
@@ -35,7 +37,7 @@
           <h1 id="page-title">Open Taxi Data</h1>
         </div>
         <div class="hero-copy">
-          <p class="hero-intro">Live taxi locations and reported availability.</p>
+          <p class="hero-intro">Live taxi locations from multiple providers on one map, with one public API.</p>
           <a class="map-link" href="#live-map">View live map</a>
         </div>
       </div>
@@ -64,6 +66,7 @@
             <h3 id="coverage">Coverage</h3>
             <p id="feed-summary"></p>
           </div>
+          <p class="coverage-detail">The API includes feeds for Hong Kong, Singapore, and Merano, Italy. Hong Kong’s Big Boss Taxi feed is available on the map when the publisher responds. For current positions and feed health, see the <a href="/v1/taxis?availability=all">live GeoJSON response</a>.</p>
           <p id="coverage-notice" role="status" hidden>Open Taxi Data’s API is unreachable. API feed status may be out of date.</p>
           <ul id="sources" class="coverage-list"></ul>
           <p><a class="contribute" href="/docs/#public-feeds">Public feed URLs</a></p>
@@ -211,6 +214,15 @@
           <p><a class="contribute" href="/docs/#publish-a-feed">Contribute a live feed</a></p>
         </section>
       </aside>
+    </section>
+    <section class="shell about" id="about" aria-labelledby="about-title">
+      <h2 id="about-title">Live taxis on one map</h2>
+      <div class="about-copy">
+        <p>Open Taxi Data brings live taxi locations from participating fleets and transport agencies together. Zoom in on the <a href="#live-map">live taxi map</a> to see nearby taxis and filter for vehicles reported as available. Check <a href="#coverage">coverage</a> to see which cities and fleets are reporting.</p>
+        <h3>One public API for live taxi data</h3>
+        <p>Developers can use a single GeoJSON API to add taxi locations and reported availability to an app or map. Filter by map area or availability without an API key. <a href="/docs/">Read the taxi API docs</a> or open the <a href="/llms.txt">plain-text project guide</a>.</p>
+        <p>The goal is to make live taxis easy to find wherever open data is available. If you run a fleet or know of a public source, <a href="/docs/#publish-a-feed">help us add a live taxi feed</a>.</p>
+      </div>
     </section>
   </main>
   <template id="source-row">
