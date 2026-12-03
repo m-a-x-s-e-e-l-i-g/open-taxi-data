@@ -9,6 +9,8 @@ const collection = features => ({
 });
 const empty = { ...collection([]), sources: [] };
 const layers = ["taxis", "taxis-moving"];
+const clusterLayer = "taxi-clusters";
+const detailZoom = 12;
 const taxiTypes = { O: "Ordinary taxi", P: "Premium taxi", W: "Wheelchair-accessible taxi" };
 const availabilityLabels = { available: "Available", unavailable: "Unavailable", unknown: "Unknown" };
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -28,7 +30,9 @@ let availability = "all";
 let positioned = false, refreshing = false, apiUnavailable = false;
 
 function zoomTo([west, south, east, north]) {
-  map?.fitBounds([[west, south], [east, north]], { padding: 35, maxZoom: 14, duration: 0 });
+  map?.fitBounds([[west, south], [east, north]], {
+    padding: { top: 35, right: 35, bottom: 70, left: 35 }, maxZoom: 14, duration: 0
+  });
 }
 
 function pointKey(point) {
@@ -91,19 +95,43 @@ try {
     center: [103.84, 1.35], zoom: 10, maxPitch: 0 });
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }));
   map.once("load", () => {
+    map.addSource("taxis", { type: "geojson", data: collection(visiblePoints()),
+      cluster: true, clusterRadius: 60, clusterMaxZoom: detailZoom - 1 });
+    map.addSource("taxis-moving", { type: "geojson", data: empty });
     for (const id of layers) {
-      map.addSource(id, { type: "geojson", data: id === "taxis" ? collection(visiblePoints()) : empty });
-      map.addLayer({ id, type: "circle", source: id, paint: {
-        "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 2.5, 15, 6],
+      map.addLayer({ id, type: "circle", source: id, filter: ["!", ["has", "point_count"]], paint: {
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 7, detailZoom, 4.5, 15, 6],
         "circle-color": ["match", ["get", "availability"], "available", markerColor("available"),
           "unavailable", markerColor("unavailable"), markerColor("unknown")],
-        "circle-stroke-width": 1, "circle-stroke-color": "#342811"
+        "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 5, 2, detailZoom, 1],
+        "circle-stroke-color": "#342811"
       }});
+    }
+    const clusters = ["has", "point_count"];
+    map.addLayer({ id: clusterLayer, type: "circle", source: "taxis", filter: clusters, paint: {
+      "circle-color": "#ffcc25",
+      "circle-radius": ["step", ["get", "point_count"], 17, 25, 21, 100, 25, 1000, 29],
+      "circle-stroke-width": 2.5,
+      "circle-stroke-color": "#342811"
+    }});
+    map.addLayer({ id: "taxi-cluster-count", type: "symbol", source: "taxis", filter: clusters,
+      layout: { "text-field": ["to-string", ["get", "point_count_abbreviated"]],
+        "text-font": ["Noto Sans Bold"], "text-size": 13, "text-allow-overlap": true },
+      paint: { "text-color": "#231f15" } });
+    const clickableLayers = [...layers, clusterLayer];
+    for (const id of clickableLayers) {
       map.on("mouseenter", id, () => { map.getCanvas().style.cursor = "pointer"; });
       map.on("mouseleave", id, () => { map.getCanvas().style.cursor = ""; });
     }
-    map.on("click", ({ point }) => {
-      const hit = map.queryRenderedFeatures([[point.x - 6, point.y - 6], [point.x + 6, point.y + 6]], { layers })[0];
+    map.on("click", async ({ point }) => {
+      const hit = map.queryRenderedFeatures([[point.x - 6, point.y - 6], [point.x + 6, point.y + 6]],
+        { layers: clickableLayers })[0];
+      if (hit?.layer.id === clusterLayer) {
+        popup?.remove();
+        const zoom = await map.getSource("taxis").getClusterExpansionZoom(hit.properties.cluster_id).catch(() => undefined);
+        if (zoom > map.getZoom()) map.easeTo({ center: hit.geometry.coordinates, zoom, duration: reduceMotion.matches ? 0 : 450 });
+        return;
+      }
       const taxi = hit && visiblePoints().find(item => item.id === hit.properties.point_id);
       if (taxi) showTaxi(taxi, hit.geometry.coordinates);
       else popup?.remove();
@@ -132,7 +160,7 @@ inspect.addEventListener("click", () => {
   }
   if (nearest) {
     popup?.remove();
-    map.jumpTo({ center: nearest.geometry.coordinates, zoom: Math.max(map.getZoom(), 12) });
+    map.jumpTo({ center: nearest.geometry.coordinates, zoom: Math.max(map.getZoom(), detailZoom) });
     showTaxi(nearest);
   }
 });
@@ -144,7 +172,8 @@ function drawPoints(previous = []) {
   cancelAnimationFrame(frame);
   const visible = visiblePoints();
   inspect.disabled = !visible.length;
-  const starts = reduceMotion.matches || document.hidden ? new Map() : motionStarts(previous, visible);
+  const starts = reduceMotion.matches || document.hidden || map.getZoom() < detailZoom
+    ? new Map() : motionStarts(previous, visible);
   const viewport = map.getBounds();
   const moving = visible.filter(point => starts.has(point.id) && viewport.contains(point.geometry.coordinates)).slice(0, 180);
   function settle() {
@@ -162,7 +191,7 @@ function drawPoints(previous = []) {
   let lastFrame = -Infinity;
   function animate(now) {
     const progress = (now - started) / 900;
-    if (progress >= 1 || reduceMotion.matches || document.hidden) {
+    if (progress >= 1 || reduceMotion.matches || document.hidden || map.getZoom() < detailZoom) {
       settle();
       return;
     }
